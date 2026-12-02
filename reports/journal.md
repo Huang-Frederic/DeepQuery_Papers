@@ -68,3 +68,14 @@ First tries:
 - The generated answer is a presentation layer on top of the retrieved papers. We show it with commented examples (see the first tries above) instead of scoring it.
 - Considered and not kept for now: reference answers + ROUGE / semantic similarity (a lot of writing for a weak metric), LLM as a judge.
 - Known risks we accept: the LLM could cite a paper it was not given, say "I don't know" when the right paper was retrieved, or answer an out-of-corpus question. Possible follow-up: automatic citation checks (cited ids must be among the given papers).
+
+## 2026-12-02 - arXiv API blocked (403), fallback to OAI-PMH
+
+- `src/data/fetch_arxiv.py` failed with HTTP 403 on every call to `export.arxiv.org/api/query`.
+- Not our code, and not the User-Agent: four different UAs (`arxiv.py/4.0.1`, `python-requests`, a descriptive one, none at all) all got 403.
+- On the same host other endpoints answered 200: `/oai2`, `/abs/`, `/list/`, plus `rss.arxiv.org`. So the refusal is specific to `/api/query`, not the network or the IP as a whole.
+- `arxiv.org/denied.html` confirms it: arXiv's automatic robot detection blocked our IP. That page notes a block can also be caused by another user behind the same proxy.
+- The `arxiv` lib (4.0.1) retries a 403 three times in a row, which only renews the block. Now built with `num_retries=1`.
+- Fix: fall back to OAI-PMH (`GetRecord`, one request per id, 3 s apart), the harvesting endpoint arXiv recommends for this. 20/20 papers recovered, same output schema.
+
+Known difference: in fallback, `published` comes from the OAI `created` field, which is the date of the version served and not always v1 (BERT: 2019-05-24 instead of 2018-10-11). Retrieval only uses title + abstract, so the metrics are unaffected.
