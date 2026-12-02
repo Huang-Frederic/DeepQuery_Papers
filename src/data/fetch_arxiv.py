@@ -11,6 +11,14 @@ import requests
 
 OUTPUT_FILE = "data/raw/papers.jsonl"
 
+THEMES = {
+    "nlp": "cs:cs:CL",
+    "rag": "cs:cs:IR",
+    "computer_vision": "cs:cs:CV",
+    "reinforcement_learning": "cs:cs:LG",
+}
+MAX_RESULTS_BY_ARTICLE = 10
+
 # arXiv blocks /api/query by IP when its robot detection triggers (HTTP 403),
 # while the OAI-PMH endpoint on the same host keeps working. OAI-PMH is the
 # harvesting path arXiv recommends, so we use it as a fallback.
@@ -22,37 +30,50 @@ OAI_NS = {"arxiv": "http://arxiv.org/OAI/arXiv/", "oai": "http://www.openarchive
 REQUEST_DELAY = 3
 USER_AGENT = "DeepQuery_Papers/0.1 (ESGI NLP course project; corpus builder)"
 
-# own labels, arxiv categories don't fit
-CORPUS_V0 = {
-    "nlp": [
-        "1810.04805",  # BERT
-        "1802.05365",  # ELMo
-        "2005.14165",  # GPT-3
-        "2201.11903",  # Chain-of-Thought
-        "2106.09685",  # LoRA
-    ],
-    "rag": [
-        "2005.11401",  # RAG (Lewis et al.)
-        "2407.01219",  # Best Practices in RAG
-        "2004.04906",  # DPR
-        "2004.12832",  # ColBERT
-        "2212.10496",  # HyDE
-    ],
-    "computer_vision": [
-        "1512.03385",  # ResNet
-        "2010.11929",  # ViT
-        "1506.02640",  # YOLO
-        "1505.04597",  # U-Net
-        "2103.00020",  # CLIP
-    ],
-    "reinforcement_learning": [
-        "1312.5602",  # DQN
-        "1712.01815",  # AlphaZero
-        "1707.06347",  # PPO
-        "1602.01783",  # A3C
-        "1801.01290",  # SAC
-    ],
-}
+
+def fetch_corpus(themes: dict[str, str], fetch_limit: int):
+    results_corpus = {theme: [] for theme in themes}
+
+    session = requests.Session()
+    session.headers.update({"User-Agent": USER_AGENT})
+
+    for theme, category in themes.items():
+
+        params = {
+            "verb": "ListRecords",
+            "metadataPrefix": "arXiv",
+            "set": category,
+            "from": "2025-01-01",
+        }
+
+        response = session.get(
+            "https://oaipmh.arxiv.org/oai",
+            params=params,
+            timeout=60
+        )
+        response.raise_for_status()
+
+        root = ET.fromstring(response.text)
+
+        for record in root.findall(".//oai:record", OAI_NS):
+            metadata = record.find(".//arxiv:arXiv", OAI_NS)
+
+            if metadata is None:
+                continue
+
+            id_node = metadata.find("arxiv:id", OAI_NS)
+
+            if id_node is not None and id_node.text:
+                results_corpus[theme].append(clean(id_node.text))
+
+            if len(results_corpus[theme]) >= fetch_limit:
+                break
+
+        print(f"{theme}: {len(results_corpus[theme])} papers")
+
+        time.sleep(REQUEST_DELAY)
+
+    return results_corpus
 
 
 def clean(text):
@@ -189,7 +210,9 @@ def fetch_papers(corpus):
 
 
 if __name__ == "__main__":
-    papers = fetch_papers(CORPUS_V0)
+    corpus = fetch_corpus(THEMES, MAX_RESULTS_BY_ARTICLE)
+    print(corpus)
+    papers = fetch_papers(corpus)
 
     os.makedirs(os.path.dirname(OUTPUT_FILE), exist_ok=True)
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:

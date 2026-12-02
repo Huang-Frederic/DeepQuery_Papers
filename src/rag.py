@@ -4,9 +4,7 @@
 import sys
 
 import ollama
-from sentence_transformers import SentenceTransformer
-
-from retrieval.index import MODEL_NAME, load_index, load_papers, search
+from retrieval.index import load_index, load_model, load_papers, search
 
 LLM_NAME = "qwen2.5:7b"
 TOP_K = 3
@@ -48,7 +46,7 @@ if __name__ == "__main__":
         sys.exit(1)
     query = sys.argv[1]
 
-    model = SentenceTransformer(MODEL_NAME)
+    model = load_model()
     index, ids = load_index()
     papers_by_id = {paper["arxiv_id"]: paper for paper in load_papers()}
 

@@ -8,9 +8,7 @@ import os
 import sys
 from datetime import datetime
 
-from sentence_transformers import SentenceTransformer
-
-from retrieval.index import MODEL_NAME, QUERY_INSTRUCTION, load_index, search
+from retrieval.index import MODEL_NAME, QUERY_INSTRUCTION, load_index, load_model, search
 
 TEST_FILE = "eval/test_set_v0.jsonl"
 RUNS_FILE = "reports/runs.csv"
@@ -48,7 +46,7 @@ if __name__ == "__main__":
         for line in f:
             queries.append(json.loads(line))
 
-    model = SentenceTransformer(MODEL_NAME)
+    model = load_model()
     index, ids = load_index()
 
     rows = []
