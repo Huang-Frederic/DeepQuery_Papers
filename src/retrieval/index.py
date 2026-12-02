@@ -5,13 +5,44 @@
 import json
 import os
 
-import faiss
+# IMPORTANT: torch and sentence-transformers must be imported BEFORE faiss.
+# faiss-cpu ships faiss/.dylibs/libomp.dylib and torch ships torch/lib/libomp.dylib.
+# Importing faiss first loads both OpenMP runtimes in the process and
+# model.encode() then dies with SIGSEGV on macOS. Keep this order, and do not
+# let an import sorter move faiss above these two lines.
+import torch
 from sentence_transformers import SentenceTransformer
+
+import faiss
 
 PAPERS_FILE = "data/raw/papers.jsonl"
 INDEX_DIR = "data/index"
 MODEL_NAME = "BAAI/bge-base-en-v1.5"
 QUERY_INSTRUCTION = ""  # bge query prefix, empty = none
+
+
+def pick_device():
+    """Device for the embedding model.
+
+    MPS is skipped on purpose: with torch 2.15 on macOS 14 even a plain
+    nn.Linear aborts with
+        -[MPSNDArray arrayViewWithShape:strides:]: unrecognized selector
+    Set DEEPQUERY_DEVICE=mps to try it again after upgrading macOS or torch.
+    """
+    forced = os.environ.get("DEEPQUERY_DEVICE")
+    if forced:
+        return forced
+    if torch.cuda.is_available():
+        return "cuda"
+    return "cpu"
+
+
+DEVICE = pick_device()
+
+
+def load_model():
+    # single place where the model is built, so every script gets the same device
+    return SentenceTransformer(MODEL_NAME, device=DEVICE)
 
 
 def load_papers():
@@ -28,7 +59,7 @@ def build_index():
     for paper in papers:
         texts.append(paper["title"] + ". " + paper["abstract"])
 
-    model = SentenceTransformer(MODEL_NAME)
+    model = load_model()
     vectors = model.encode(texts, normalize_embeddings=True)
 
     # normalized vectors: inner product = cosine
@@ -40,7 +71,7 @@ def build_index():
     with open(INDEX_DIR + "/ids.json", "w") as f:
         json.dump([paper["arxiv_id"] for paper in papers], f)
 
-    print(len(papers), "papers indexed")
+    print(len(papers), "papers indexed on", DEVICE)
 
 
 def load_index():

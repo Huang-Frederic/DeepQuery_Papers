@@ -79,3 +79,21 @@ First tries:
 - Fix: fall back to OAI-PMH (`GetRecord`, one request per id, 3 s apart), the harvesting endpoint arXiv recommends for this. 20/20 papers recovered, same output schema.
 
 Known difference: in fallback, `published` comes from the OAI `created` field, which is the date of the version served and not always v1 (BERT: 2019-05-24 instead of 2018-10-11). Retrieval only uses title + abstract, so the metrics are unaffected.
+
+## 2026-12-02 - Retrieval crashed on macOS: two separate bugs
+
+Building the index died before writing anything. Two unrelated causes, found one after the other.
+
+1. MPS backend. `index.py` took the default device, so MPS. torch 2.15.0 on macOS 14.6.1 aborts there with
+   `-[MPSNDArray arrayViewWithShape:strides:]: unrecognized selector`.
+   Reproduced with a plain `nn.Linear` on MPS, so nothing specific to this project.
+   Fix: `pick_device()` returns `cuda` when available, else `cpu`, and skips MPS on purpose. `DEEPQUERY_DEVICE=mps` forces it back after a macOS or torch upgrade.
+
+2. Two OpenMP runtimes. Even on CPU, `encode()` died with SIGSEGV when `faiss` was imported before `sentence_transformers`. `faiss-cpu` ships `faiss/.dylibs/libomp.dylib` and torch ships `torch/lib/libomp.dylib`; `vmmap` shows both loaded, at different addresses. `index.py` imported `faiss` first (alphabetical order), so this would have surfaced as soon as bug 1 was fixed.
+   Fix: import torch and sentence-transformers before faiss, with a comment so an import sorter does not undo it.
+
+Also: `evaluate.py` and `rag.py` each built their own `SentenceTransformer(MODEL_NAME)`. All three now go through `load_model()`, so the device is decided in one place. `torch` added to `requirements.txt`, since it is imported directly now.
+
+Checked: index rebuilt, and the v1_baseline numbers come back identical (MRR 0.795, hit@1 0.70, hit@3 0.85; direct 1.00, paraphrase 1.00, confusable 0.65, acronym 0.34). That also confirms the OAI-PMH corpus is equivalent to what the API used to return. `rag.py` answers correctly on LoRA.
+
+Trade-off accepted: retrieval runs on CPU on this Mac instead of the GPU. Imperceptible on 20 papers, and `cuda` is picked automatically on the Nvidia machine.
