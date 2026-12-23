@@ -30,9 +30,10 @@ def load_queries():
         return [json.loads(line) for line in f]
 
 
-def recall_at(ranked_ids, expected_ids, k):
-    found = len(set(ranked_ids[:k]) & set(expected_ids))
-    return found / min(k, len(expected_ids))
+def expected_ranks(results, expected_ids):
+    scores = dict(results)
+    # a tie counts as the worst rank, otherwise the order of the file would decide
+    return [sum(score >= scores[paper_id] for score in scores.values()) for paper_id in expected_ids]
 
 
 def out_of_corpus_scores(queries, search_fn):
@@ -46,17 +47,16 @@ def rank_queries(queries, search_fn):
             continue
 
         results = search_fn(q["query"])
-        ranked_ids = [paper_id for paper_id, score in results]
-        rank = min(ranked_ids.index(paper_id) for paper_id in q["expected_ids"]) + 1
+        ranks = expected_ranks(results, q["expected_ids"])
 
         rows.append({
             "id": q["id"],
             "intent": q["intent"],
             "difficulty": q["difficulty"],
-            "rank": rank,
-            "recall3": round(recall_at(ranked_ids, q["expected_ids"], 3), 3),
+            "rank": min(ranks),
+            "recall3": round(sum(rank <= 3 for rank in ranks) / min(3, len(ranks)), 3),
             "expected": " ".join(q["expected_ids"]),
-            "top3": " ".join(ranked_ids[:3]),
+            "top3": " ".join(paper_id for paper_id, score in results[:3]),
             "top1_score": round(results[0][1], 3),
         })
     return rows
