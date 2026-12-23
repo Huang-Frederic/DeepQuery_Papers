@@ -111,5 +111,12 @@ def search_chunks(query, model, index, chunks):
     return list(best.items())
 
 
+def best_passages(query, model, index, chunks, paper_id, k):
+    vector = model.encode([query], normalize_embeddings=True)
+    scores, positions = index.search(vector, len(chunks))
+    ranked = [chunks[position] for position in positions[0]]
+    return [chunk for chunk in ranked if chunk["arxiv_id"] == paper_id and chunk["section"] != "Abstract"][:k]
+
+
 if __name__ == "__main__":
     build_chunk_index()

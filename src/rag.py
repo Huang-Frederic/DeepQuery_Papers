@@ -1,13 +1,18 @@
-# rag v1: top k papers with bge + faiss, answer with a local llm (ollama)
+# rag v2: top papers with the hybrid search, answer from their best passages with a local llm (ollama)
 # run from root: python src/rag.py "your question"
 
+import re
 import sys
 
 import ollama
-from retrieval.index import load_index, load_model, load_papers, search
+
+from chunks import best_passages, load_chunk_index
+from hybrid import load_factors, load_weights, search_hybrid
+from retrieval.index import load_model, load_papers
 
 LLM_NAME = "qwen2.5:7b"
 TOP_K = 3
+PASSAGES = 2
 
 SYSTEM_PROMPT = """You are a research assistant for AI papers.
 Answer the question using only the papers given below.
@@ -16,28 +21,52 @@ If the papers don't answer the question, reply exactly: I don't know.
 Keep the answer short (5 sentences max)."""
 
 
+def load_rag():
+    model = load_model()
+    index, chunks = load_chunk_index()
+    return {
+        "model": model,
+        "index": index,
+        "chunks": chunks,
+        "papers": {paper["arxiv_id"]: paper for paper in load_papers()},
+        "factors": load_factors(model),
+        "weights": load_weights(),
+    }
+
+
 def build_prompt(query, papers):
     text = "Papers:\n\n"
-    for paper in papers:
-        abstract = " ".join(paper["abstract"].split())
-        text += "[" + paper["arxiv_id"] + "] " + paper["title"] + "\n" + abstract + "\n\n"
-    text += "Question: " + query
-    return text
+    for paper, passages in papers:
+        text += "[" + paper["arxiv_id"] + "] " + paper["title"] + "\n"
+        text += "Abstract: " + " ".join(paper["abstract"].split()) + "\n"
+        for passage in passages:
+            text += passage["section"] + ": " + passage["text"] + "\n"
+        text += "\n"
+    return text + "Question: " + query
 
 
-def answer(query, model, index, ids, papers_by_id, llm=LLM_NAME, k=TOP_K):
-    results = search(query, model, index, ids, k=k)
-    papers = [papers_by_id[paper_id] for paper_id, score in results]
+def answer(query, rag):
+    results = search_hybrid(query, rag["factors"], rag["weights"], list(rag["papers"]))[:TOP_K]
+    papers = []
+    for paper_id, score in results:
+        passages = best_passages(query, rag["model"], rag["index"], rag["chunks"], paper_id, PASSAGES)
+        papers.append((rag["papers"][paper_id], passages))
 
     response = ollama.chat(
-        model=llm,
+        model=LLM_NAME,
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": build_prompt(query, papers)},
         ],
-        options={"temperature": 0, "num_ctx": 4096},  # default ctx may cut the prompt
+        options={"temperature": 0, "seed": 0, "num_ctx": 8192},  # default ctx may cut the prompt
     )
-    return response["message"]["content"], results
+    return response["message"]["content"], results, response["prompt_eval_count"]
+
+
+def check_citations(text, results):
+    cited = set(re.findall(r"\d{4}\.\d{4,5}", text))
+    given = {paper_id for paper_id, score in results}
+    return sorted(cited & given), sorted(cited - given)
 
 
 if __name__ == "__main__":
@@ -46,14 +75,14 @@ if __name__ == "__main__":
         sys.exit(1)
     query = sys.argv[1]
 
-    model = load_model()
-    index, ids = load_index()
-    papers_by_id = {paper["arxiv_id"]: paper for paper in load_papers()}
-
-    text, results = answer(query, model, index, ids, papers_by_id)
+    rag = load_rag()
+    text, results, _ = answer(query, rag)
+    cited, invented = check_citations(text, results)
 
     print("retrieved:")
     for paper_id, score in results:
-        print(" ", paper_id, round(score, 3), papers_by_id[paper_id]["title"])
-    print()
-    print(text)
+        print(" ", paper_id, round(score, 3), rag["papers"][paper_id]["title"])
+    print("\n" + text)
+    print("\ncited:", ", ".join(cited) or "none")
+    if invented:
+        print("WARNING, cited but not given to the model:", ", ".join(invented))
