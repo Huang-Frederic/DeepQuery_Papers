@@ -1,5 +1,5 @@
-# corpus v0: 5 papers x 4 topics
-# run from root
+# metadata of the papers listed in eval/corpus_v1.json
+# run from root: python src/data/fetch_arxiv.py
 
 import json
 import os
@@ -9,71 +9,20 @@ import xml.etree.ElementTree as ET
 import arxiv
 import requests
 
+CORPUS_FILE = "eval/corpus_v1.json"
 OUTPUT_FILE = "data/raw/papers.jsonl"
 
-THEMES = {
-    "nlp": "cs:cs:CL",
-    "rag": "cs:cs:IR",
-    "computer_vision": "cs:cs:CV",
-    "reinforcement_learning": "cs:cs:LG",
-}
-MAX_RESULTS_BY_ARTICLE = 10
-
 # arXiv blocks /api/query by IP when its robot detection triggers (HTTP 403),
-# while the OAI-PMH endpoint on the same host keeps working. OAI-PMH is the
+# while the OAI-PMH endpoint keeps working. OAI-PMH is the
 # harvesting path arXiv recommends, so we use it as a fallback.
 # See https://arxiv.org/denied.html and https://info.arxiv.org/help/oa/index.html
-OAI_URL = "https://export.arxiv.org/oai2"
+OAI_URL = "https://oaipmh.arxiv.org/oai"
 OAI_NS = {"arxiv": "http://arxiv.org/OAI/arXiv/", "oai": "http://www.openarchives.org/OAI/2.0/"}
 
 # arXiv asks for one request every 3 seconds
 REQUEST_DELAY = 3
+API_PAGE = 100
 USER_AGENT = "DeepQuery_Papers/0.1 (ESGI NLP course project; corpus builder)"
-
-
-def fetch_corpus(themes: dict[str, str], fetch_limit: int):
-    results_corpus = {theme: [] for theme in themes}
-
-    session = requests.Session()
-    session.headers.update({"User-Agent": USER_AGENT})
-
-    for theme, category in themes.items():
-
-        params = {
-            "verb": "ListRecords",
-            "metadataPrefix": "arXiv",
-            "set": category,
-            "from": "2025-01-01",
-        }
-
-        response = session.get(
-            "https://oaipmh.arxiv.org/oai",
-            params=params,
-            timeout=60
-        )
-        response.raise_for_status()
-
-        root = ET.fromstring(response.text)
-
-        for record in root.findall(".//oai:record", OAI_NS):
-            metadata = record.find(".//arxiv:arXiv", OAI_NS)
-
-            if metadata is None:
-                continue
-
-            id_node = metadata.find("arxiv:id", OAI_NS)
-
-            if id_node is not None and id_node.text:
-                results_corpus[theme].append(clean(id_node.text))
-
-            if len(results_corpus[theme]) >= fetch_limit:
-                break
-
-        print(f"{theme}: {len(results_corpus[theme])} papers")
-
-        time.sleep(REQUEST_DELAY)
-
-    return results_corpus
 
 
 def clean(text):
@@ -85,11 +34,14 @@ def fetch_via_api(all_ids):
     """Metadata from the arXiv API. Raises arxiv.HTTPError if arXiv refuses."""
     # num_retries=1: retrying a 403 only renews the block
     client = arxiv.Client(delay_seconds=REQUEST_DELAY, num_retries=1)
-    search = arxiv.Search(id_list=all_ids)
+    found = []
+    for start in range(0, len(all_ids), API_PAGE):
+        search = arxiv.Search(id_list=all_ids[start:start + API_PAGE])
+        found += client.results(search)
 
     # arxiv order != ours
     results = {}
-    for result in client.results(search):
+    for result in found:
         paper_id = result.get_short_id().split("v")[0]  # drop version
         results[paper_id] = {
             "title": clean(result.title),
@@ -210,8 +162,8 @@ def fetch_papers(corpus):
 
 
 if __name__ == "__main__":
-    corpus = fetch_corpus(THEMES, MAX_RESULTS_BY_ARTICLE)
-    print(corpus)
+    with open(CORPUS_FILE) as f:
+        corpus = json.load(f)
     papers = fetch_papers(corpus)
 
     os.makedirs(os.path.dirname(OUTPUT_FILE), exist_ok=True)
