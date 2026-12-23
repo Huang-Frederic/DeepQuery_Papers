@@ -131,3 +131,17 @@ Keywords: fetched from OpenAlex with `src/data/fetch_keywords.py`, 212/212 paper
 Issues:
 - The arXiv API returned 100 papers out of 212 (page size). Now asked by batches of 100.
 - One stuck OpenAlex request lost all the keywords. Now 10 s timeout and automatic retries.
+
+## 2026-12-23 - Fictive citations and map of the corpus
+
+- `src/data/make_citations.py` adds a `references` list to every paper (seed 0). The citations are fictive, as asked by the teacher.
+- Each paper draws the number of citations it receives from a log-normal law (median 4, sigma 1). That many random newer papers then cite it, so a paper never cites a paper published after it.
+- Result: 1177 citations, median 4, mean 5.6, max 34, and 6 papers never cited. The mean of the log is 1.36 (theory 1.39) and its deviation 0.87 (theory 1).
+- `src/plot_corpus.py` draws the distribution (`citations.png`) and the map (`paper_map.png`): position = abstract similarity (t-SNE), size = citations, lines = fictive citations.
+
+Check: the citations must not point at the right answers. A paper of the test set is more cited than another paper in 49.8% of the pairs, so the same as chance.
+
+Limits:
+- 5 recent papers could not get all their citations because too few papers are newer. RAG best practices is the newest of the corpus: 0 citations instead of 8.
+- The citations say nothing true about the papers. A citation score has no reason to improve the retrieval here, the point is to build and measure the method.
+- On the t-SNE map, only close neighbours mean something. Distances between groups do not.
