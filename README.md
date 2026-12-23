@@ -39,6 +39,7 @@ ollama pull qwen2.5:7b
 python src/data/fetch_arxiv.py  # corpus v0 -> data/raw/papers.jsonl
 python src/retrieval/index.py   # embeddings + FAISS index -> data/index/
 python src/evaluate.py <run_name> ["notes"]  # MRR, hit@1, hit@3 -> reports/runs.csv
+python src/benchmark.py         # every method on the test set + charts -> reports/figures/
 python src/rag.py "your question"  # top 3 papers + generated answer
 ```
 

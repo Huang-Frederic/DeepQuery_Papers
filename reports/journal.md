@@ -97,3 +97,11 @@ Also: `evaluate.py` and `rag.py` each built their own `SentenceTransformer(MODEL
 Checked: index rebuilt, and the v1_baseline numbers come back identical (MRR 0.795, hit@1 0.70, hit@3 0.85; direct 1.00, paraphrase 1.00, confusable 0.65, acronym 0.34). That also confirms the OAI-PMH corpus is equivalent to what the API used to return. `rag.py` answers correctly on LoRA.
 
 Trade-off accepted: retrieval runs on CPU on this Mac instead of the GPU. Imperceptible on 20 papers, and `cuda` is picked automatically on the Nvidia machine.
+
+## 2026-12-23 - Benchmark before new experiments
+
+- `src/benchmark.py` runs every method on the same 27 queries and redraws the charts in `reports/figures/`: MRR by method, hit@k, MRR by difficulty, rank query by query.
+- The metrics stay in `src/evaluate.py`, now split into functions that both scripts share. A run with the same name, settings and scores is not logged twice.
+- Check: v1_baseline comes back identical (MRR 0.795, hit@1 0.70, hit@3 0.85), and the random baseline too (0.199).
+
+Observation: with 27 queries, the 95% bootstrap interval of the MRR is wide, 0.66 to 0.91. A small gain between two methods will not prove much by itself, so we also compare them query by query.
