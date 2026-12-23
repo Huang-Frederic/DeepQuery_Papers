@@ -44,6 +44,7 @@ python src/data/fetch_fulltext.py  # full texts from ar5iv or PDF, about 1 hour 
 python src/chunks.py            # full texts cut in chunks + FAISS index -> data/index/
 python src/evaluate.py <run_name> ["notes"]  # MRR, hit@1, hit@3 -> reports/runs.csv
 python src/plot_corpus.py       # citation distribution and map of the papers
+python src/tune_hybrid.py      # weights of the hybrid search -> eval/hybrid_weights.json
 python src/benchmark.py         # every method on the test set + charts -> reports/figures/
 python src/rag.py "your question"  # top 3 papers + generated answer
 ```

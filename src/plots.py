@@ -7,7 +7,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.colors import BoundaryNorm, ListedColormap
+from matplotlib.colors import BoundaryNorm, LinearSegmentedColormap, ListedColormap
 
 from evaluate import hit_at, mean_reciprocal_rank
 
@@ -165,8 +165,10 @@ def plot_ranks(results):
 
 
 def plot_scores(results, out_of_corpus):
-    fig, axes = plt.subplots(len(results), 1, figsize=(7.5, 1 + 1.6 * len(results)), squeeze=False)
-    for ax, color, (label, rows) in zip(axes[:, 0], COLORS, results.items()):
+    size = len(out_of_corpus)
+    fig, axes = plt.subplots(size, 1, figsize=(7.5, 1 + 1.6 * size), squeeze=False)
+    for ax, color, label in zip(axes[:, 0], COLORS, out_of_corpus):
+        rows = results[label]
         groups = [
             ("Right paper first", [row["top1_score"] for row in rows if row["rank"] == 1]),
             ("Wrong paper first", [row["top1_score"] for row in rows if row["rank"] > 1]),
@@ -190,3 +192,62 @@ def plot_all(results, random_probabilities, out_of_corpus):
     plot_ranks(results)
     plot_scores(results, out_of_corpus)
     print("\ncharts saved in", FIGURES_DIR)
+
+
+# the columns of grid follow FACTORS: dense, bm25, keywords, citations
+def plot_weights(grid, mrr):
+    fig, ax = plt.subplots(figsize=(8, 6))
+    cells = [(bm25, keywords, value) for (dense, bm25, keywords, citations), value in zip(grid, mrr) if citations == 0]
+    norm = plt.Normalize(min(cell[2] for cell in cells), max(cell[2] for cell in cells))
+    cmap = LinearSegmentedColormap.from_list("blues", RANK_COLORS)
+    for bm25, keywords, value in cells:
+        ax.add_patch(plt.Rectangle((bm25 - 0.05, keywords - 0.05), 0.1, 0.1, color=cmap(norm(value)), ec="white", lw=2))
+        ax.text(bm25, keywords, f"{value:.2f}", ha="center", va="center", fontsize=9,
+                color="white" if norm(value) > 0.45 else INK)
+    ax.set_xlim(-0.05, 1.05)
+    ax.set_ylim(-0.05, 1.05)
+    ax.set_xticks([i / 10 for i in range(11)])
+    ax.set_yticks([i / 10 for i in range(11)])
+    ax.spines[:].set_visible(False)
+    ax.set_xlabel("weight of BM25 on the full text")
+    ax.set_ylabel("weight of BM25 on abstract + keywords")
+    title(ax, "MRR for every mix of weights", "the rest goes to BGE on the full text, no citations; bottom left = BGE alone")
+    save(fig, "hybrid_weights")
+
+
+def plot_citation_weight(grid, mrr):
+    weights = sorted(set(grid[:, 3]))
+    best = [max(value for row, value in zip(grid, mrr) if row[3] == weight) for weight in weights]
+    fig, ax = plt.subplots(figsize=(7.5, 3.8))
+    ax.plot(weights, best, color=COLORS[0], linewidth=2, marker="o", markersize=7, markeredgecolor="white")
+    for weight, value in zip(weights, best):
+        ax.text(weight, value + 0.04, f"{value:.2f}", ha="center", fontsize=9)
+    ax.set_ylim(0, 1.05)
+    ax.set_xticks(weights)
+    ax.set_xlabel("weight of the citations")
+    ax.grid(axis="y")
+    title(ax, "Effect of the citations", "MRR of the best mix of the other factors, tuned and measured on the same queries")
+    save(fig, "citation_weight")
+
+
+def plot_correlations(labels, scores, success):
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5.2), sharey=True)
+    cmap = LinearSegmentedColormap.from_list("diverging", [COLORS[1], "#f2f2f2", COLORS[0]])
+    panels = [
+        (axes[0], scores, "Do they rank the papers alike?", "Spearman correlation of the scores, mean of the queries where both find a match"),
+        (axes[1], success, "Do they succeed on the same queries?", "correlation of 1 / rank over the queries"),
+    ]
+    for ax, matrix, text, subtitle in panels:
+        size = len(matrix)
+        ax.pcolormesh(matrix, cmap=cmap, vmin=-1, vmax=1, edgecolors="white", linewidth=2)
+        for y in range(size):
+            for x in range(size):
+                ax.text(x + 0.5, y + 0.5, f"{matrix[y][x]:.2f}", ha="center", va="center", fontsize=10,
+                        color="white" if abs(matrix[y][x]) > 0.75 else INK)
+        ax.set_xticks([x + 0.5 for x in range(size)], labels, rotation=35, ha="right")
+        ax.set_yticks([y + 0.5 for y in range(size)], labels)
+        ax.spines[:].set_visible(False)
+        title(ax, text, subtitle)
+    axes[0].invert_yaxis()
+    fig.tight_layout()
+    save(fig, "correlations")
