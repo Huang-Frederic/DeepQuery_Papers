@@ -14,7 +14,7 @@ WEIGHTS_FILE = "eval/hybrid_weights.json"
 FACTORS = ["dense", "bm25", "keywords", "citations"]
 
 
-def load_factors(model):
+def load_factors(model, references="realistic_references"):
     papers = load_papers()
     paper_ids = [paper["arxiv_id"] for paper in papers]
     titles = {paper["arxiv_id"]: paper["title"] for paper in papers}
@@ -26,7 +26,7 @@ def load_factors(model):
         paper["title"] + ". " + paper["abstract"] + " " + " ".join(paper["keywords"]) for paper in papers
     ])
 
-    received = Counter(cited for paper in papers for cited in paper["references"])
+    received = Counter(cited for paper in papers for cited in paper[references])
     citations = [(paper_id, log1p(received[paper_id])) for paper_id in paper_ids]
 
     return {
