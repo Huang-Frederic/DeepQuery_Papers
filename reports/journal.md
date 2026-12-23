@@ -105,3 +105,29 @@ Trade-off accepted: retrieval runs on CPU on this Mac instead of the GPU. Imperc
 - Check: v1_baseline comes back identical (MRR 0.795, hit@1 0.70, hit@3 0.85), and the random baseline too (0.199).
 
 Observation: with 27 queries, the 95% bootstrap interval of the MRR is wide, 0.66 to 0.91. A small gain between two methods will not prove much by itself, so we also compare them query by query.
+
+## 2026-12-23 - Corpus v1, 212 papers (run v2_abstract)
+
+- The 20 papers of the test set plus 192 random ones: 4 per topic and per year, 2013 to 2024, from the arXiv categories cs.CL, cs.IR, cs.CV and cs.LG. Drawn with `src/data/sample_corpus.py` (seed 0).
+- The ids are frozen in `eval/corpus_v1.json`, so everybody gets the same corpus and comparable scores.
+- Years are spread evenly on purpose. With recent papers only, ours would be the oldest, so the most cited, and the future citation score would point at the right answers by construction.
+- PR #1 replaced the 20 papers with recent ones from arXiv. The listing by category is kept, the 20 papers are back: the test set needs them.
+- Same retrieval as v1 (title + abstract, one vector per paper), only the corpus changes.
+
+| run | papers | MRR | hit@1 | hit@3 | recall@3 |
+|---|---|---|---|---|---|
+| v1_baseline | 20 | 0.795 | 0.70 | 0.85 | 0.83 |
+| v2_abstract | 212 | 0.658 | 0.56 | 0.74 | 0.70 |
+| random ranking (computed) | 212 | 0.032 | | | |
+
+Failures:
+- Acronyms collapse, MRR 0.34 to 0.08: ELMo rank 140, CLIP 60, DPR 58, A3C 44. DQN drops from 1 to 3. The top results have nothing to do with the question.
+- Confusable queries also drop (0.65 to 0.51): q17 (RAG best practices) from 2 to 9.
+- q30 (Faster R-CNN abstract): YOLO is 2nd behind HyperNet, a new paper that is also a good answer. The test set only knows the 20 original papers, so a relevant new paper counts as an error.
+- "I don't know" with a threshold on the top score: does not work. The 3 out-of-corpus queries score 0.62 to 0.73, in the middle of the queries we answer correctly.
+
+Keywords: fetched from OpenAlex with `src/data/fetch_keywords.py`, 212/212 papers covered, median 6.5 per paper. Among the 5 acronym queries, only CLIP has its name in the keywords: ELMo, DQN, A3C and DPR are still missing.
+
+Issues:
+- The arXiv API returned 100 papers out of 212 (page size). Now asked by batches of 100.
+- One stuck OpenAlex request lost all the keywords. Now 10 s timeout and automatic retries.
