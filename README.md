@@ -8,16 +8,24 @@ Given a natural-language question, find the most relevant paper (or the top 3) i
 
 Long term, the corpus should cover the main domains an AI engineer needs to know.
 
-## Approach
+## How it works
 
-We work in iterations and measure every version on the same test set:
+1. **Corpus**: 212 arXiv papers (NLP, RAG, computer vision, reinforcement learning), full text cut into 6554 chunks
+2. **Search**: weighted sum of BGE embeddings + FAISS, BM25 on the full text, BM25 on abstract + keywords, and fictive citations. The weights are tuned with a cross-validation.
+3. **Answer**: a local LLM (qwen2.5:7b with Ollama) answers from the best passages of the top 3 papers and cites them. The cited ids are checked.
 
-1. Corpus v0: 20 hand-picked papers (title + abstract), 5 per topic: NLP, RAG, computer vision, reinforcement learning
-2. Test set v0: questions, each with the paper(s) expected to be retrieved
-3. Retrieval v1: embeddings + FAISS, measured with MRR and hit@3
-4. Generation v1: a local LLM (qwen2.5:7b via Ollama) answers and cites the retrieved papers
-5. Failure analysis, then improvements (BM25, reranker, full-text chunking)
-6. Scale up to more data
+## Results
+
+On 27 questions, MRR = 1 when the right paper is always first:
+
+| Method | MRR |
+|---|---|
+| Random ranking | 0.032 |
+| BGE on title + abstract | 0.658 |
+| BGE on the full text | 0.831 |
+| Hybrid, cross-validated (mean of 20 splits) | 0.839 |
+
+The full text makes the difference. The hybrid is not proven better than BGE alone. Details, charts and failures: [progress report](reports/report.md).
 
 ## Setup
 
@@ -44,9 +52,10 @@ python src/data/fetch_fulltext.py  # full texts from ar5iv or PDF, about 1 hour 
 python src/chunks.py            # full texts cut in chunks + FAISS index -> data/index/
 python src/evaluate.py <run_name> ["notes"]  # MRR, hit@1, hit@3 -> reports/runs.csv
 python src/plot_corpus.py       # citation distribution and map of the papers
-python src/tune_hybrid.py      # weights of the hybrid search -> eval/hybrid_weights.json
+python src/tune_hybrid.py       # weights of the hybrid search -> eval/hybrid_weights.json
 python src/benchmark.py         # every method on the test set + charts -> reports/figures/
 python src/rag.py "your question"  # top 3 papers + generated answer
+python src/check_answers.py     # answers to the test set + citation checks, about 10 minutes
 ```
 
 Run every command from the project root. Each evaluation adds one line to `reports/runs.csv` (parameters + scores) and writes per-query details in `reports/details/<run_name>.csv`. Progress and failures are logged in `reports/journal.md`.
