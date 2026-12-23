@@ -145,3 +145,51 @@ Limits:
 - 5 recent papers could not get all their citations because too few papers are newer. RAG best practices is the newest of the corpus: 0 citations instead of 8.
 - The citations say nothing true about the papers. A citation score has no reason to improve the retrieval here, the point is to build and measure the method.
 - On the t-SNE map, only close neighbours mean something. Distances between groups do not.
+
+## 2026-12-23 - Full text in chunks (run v3_chunks)
+
+- `src/data/fetch_fulltext.py` downloads the full text of the 212 papers: 178 as HTML from ar5iv, 34 as PDF from arXiv when ar5iv has nothing.
+- `src/chunks.py` cuts every paper by section, in chunks of 250 words with 50 words of overlap: 6554 chunks. Each one is embedded like a small abstract, with the title and the section name in front. A paper gets the score of its best chunk.
+
+| run | text | MRR | hit@1 | hit@3 | recall@3 |
+|---|---|---|---|---|---|
+| v2_abstract | title + abstract | 0.658 | 0.56 | 0.74 | 0.70 |
+| v3_chunks | full text | 0.831 | 0.74 | 0.89 | 0.88 |
+
+- Paired bootstrap on the 27 queries: +0.173 MRR, 95% interval 0.012 to 0.349. 9 queries improve, 5 get worse. The gain is real but its size is uncertain.
+- Acronyms: MRR 0.08 to 0.84. ELMo goes from rank 140 to 1, CLIP 60 to 1, DPR 58 to 1, A3C 44 to 1. The names are in the body of the papers, not in the abstracts.
+- The expected paper is always in the top 5.
+
+Check, does the gain come from paper length? The papers of the test set are longer (median 40 chunks, 27 for the others) and the best chunk favors long papers. Ranking by length only gives an MRR of 0.063. With at most 20 random chunks per paper, the MRR stays at 0.806 on average (20 draws, 0.771 to 0.861). So length helps a little but does not explain the gain.
+
+Failures:
+- DQN drops from 3 to 5. The Atari paper only writes "DQN" twice, DisCor 20 times.
+- q10 (neural embeddings for passage retrieval) drops from 2 to 5, behind RAG best practices, which covers the same subject.
+- Queries made of a whole abstract (similar paper) drop from 0.83 to 0.72: they look like an abstract, not like a passage.
+- The "I don't know" threshold still does not work: out-of-corpus queries score 0.67 to 0.75, right answers start at 0.57.
+
+Issues:
+- ar5iv has no HTML for some papers, only added ones, which would have favored the 20 papers of the test set. PDF used instead.
+- ar5iv returned an empty page for PPO and 1704.02552, and the script counted them as full texts. The first run was made without them (MRR 0.833, kept in `runs.csv` with a note). The script now rejects empty pages.
+- PDF text is less clean: no sections, and tables and formulas are mixed with the text.
+
+## 2026-12-23 - Keyword search with BM25 (runs v4, v5, v6)
+
+- `src/keyword_search.py`: BM25 with lowercase, English stop words removed and stemming. Tried on the abstracts, on the abstracts with the OpenAlex keywords, and on the same chunks as v3.
+- A tie now counts as the worst rank. When no word matches, dozens of papers score 0 and the order of the file would decide, with our 20 papers first. The BGE scores do not change.
+
+| run | text | MRR | hit@1 | hit@3 | recall@3 |
+|---|---|---|---|---|---|
+| v4_bm25_abstract | title + abstract | 0.628 | 0.52 | 0.70 | 0.68 |
+| v5_bm25_keywords | title + abstract + keywords | 0.660 | 0.59 | 0.70 | 0.68 |
+| v6_bm25_chunks | full text | 0.688 | 0.56 | 0.78 | 0.75 |
+
+- On abstracts, BM25 and BGE are equivalent (0.628 and 0.658).
+- The keywords add 0.032, 95% interval -0.010 to 0.092: not proven with 27 queries.
+- On the full text BGE is better than BM25 by 0.143, interval -0.016 to 0.300: likely, not proven.
+- They fail on different queries, so mixing them makes sense. BM25 on the full text is better on q05 (1 against 2), q10 (1 against 5), q13 (2 against 5) and q27 (1 against 2).
+
+Failures:
+- On abstracts, 4 acronyms out of 5 share no word with the right paper: last rank.
+- q14 describes BERT as "not the LSTM one". BM25 returns ELMo: it matches the word and ignores the negation.
+- Whole abstracts as queries get worse with the full text (0.83 to 0.51): with so many words, any long passage matches some of them.
