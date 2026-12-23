@@ -193,3 +193,33 @@ Failures:
 - On abstracts, 4 acronyms out of 5 share no word with the right paper: last rank.
 - q14 describes BERT as "not the LSTM one". BM25 returns ELMo: it matches the word and ignores the negation.
 - Whole abstracts as queries get worse with the full text (0.83 to 0.51): with so many words, any long passage matches some of them.
+
+## 2026-12-23 - Hybrid search and its weights (runs v7)
+
+- `src/hybrid.py`: score = a x BGE on the full text + b x BM25 on the full text + c x BM25 on abstract + keywords + d x citations. Each score is scaled between 0 and 1 for every query. The citation score is log(1 + citations received).
+- `src/tune_hybrid.py` tries the 286 mixes (steps of 0.1, sum = 1) with a 5-fold cross-validation: the weights are chosen on 4/5 of the queries and measured on the rest. Folds are balanced by difficulty. If several mixes are equal, their mean is used.
+- The result depends on the split, so the table also gives the mean of 20 random splits. `runs.csv` keeps the first split.
+
+| run | first split MRR | mean of 20 splits | range |
+|---|---|---|---|
+| v3_chunks (BGE alone, no tuning) | 0.831 | | |
+| v7_hybrid, 4 factors | 0.809 | 0.839 | 0.802 to 0.889 |
+| v7_without_dense | 0.605 | 0.636 | 0.605 to 0.667 |
+| v7_without_bm25 | 0.863 | 0.872 | 0.832 to 0.900 |
+| v7_without_keywords | 0.840 | 0.844 | 0.810 to 0.864 |
+| v7_without_citations | 0.828 | 0.848 | 0.826 to 0.877 |
+| v7_equal_weights, no tuning | 0.764 | | |
+
+- The hybrid is not proven better than BGE alone. On the first split: -0.022 MRR, 95% interval -0.097 to 0.045. It finds the paper in the top 3 a bit more often (hit@3 0.93 against 0.89).
+- BGE on the full text does most of the work: without it the MRR falls to 0.64.
+- Removing BM25 on the full text gives the best mean (0.872). This is one choice among several made after looking at the same 27 queries, so it is a lead, not a result.
+- Weights tuned on all the queries: BGE 0.8, BM25 full text 0, keywords 0.1, citations 0.1. MRR 0.900, but measured on the queries used for the tuning, so too optimistic.
+
+Check, do the citations help? They got a weight of 0.1 although they are random. With 100 other random draws, the tuning also reaches 0.899 on average (0.877 to 0.926), and 0.836 with cross-validation. So the gain is luck: with 27 queries, the tuning can use noise.
+
+Correlations (`correlations.png`): BGE and BM25 rank the papers differently (0.33 to 0.45), and they do not succeed on the same queries (0.21 to 0.27 for BGE on the full text). The keywords change almost nothing in the BM25 ranking (0.99).
+
+Failures:
+- DQN gets worse, rank 5 to 7: both BM25 scores push the Atari paper down.
+- q14 (BERT, "not the LSTM one") goes from 1 to 3 in the first split, because of BM25.
+- 27 queries are not enough to tune 4 weights: they change from one fold to another (BGE 0.6 to 0.9).

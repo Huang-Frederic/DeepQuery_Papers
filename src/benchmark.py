@@ -3,11 +3,15 @@
 
 from math import comb
 
-from chunks import load_chunk_index, search_chunks, text_to_embed
+import numpy as np
+from scipy.stats import spearmanr
+
 from evaluate import load_queries, out_of_corpus_scores, rank_queries, save_run
+from hybrid import FACTORS, factor_scores, load_factors
 from keyword_search import build_bm25, search_bm25
-from plots import plot_all
+from plots import plot_all, plot_correlations
 from retrieval.index import MODEL_NAME, QUERY_INSTRUCTION, load_index, load_model, load_papers, search
+from tune_hybrid import cross_validate
 
 
 def random_rank_probabilities(queries, corpus_size):
@@ -21,22 +25,25 @@ def random_rank_probabilities(queries, corpus_size):
     return probabilities
 
 
+def score_correlations(queries, searches, paper_ids):
+    matrices = []
+    for q in queries:
+        columns = []
+        for search_fn in searches:
+            scores = dict(search_fn(q["query"]))
+            columns.append([scores[paper_id] for paper_id in paper_ids])
+        matrices.append(spearmanr(np.array(columns).T).statistic)
+    return np.nanmean(matrices, axis=0)
+
+
 if __name__ == "__main__":
     model = load_model()
     index, ids = load_index()
-    chunk_index, chunks = load_chunk_index()
     queries = load_queries()
-
     papers = load_papers()
     paper_ids = [paper["arxiv_id"] for paper in papers]
-    chunk_ids = [chunk["arxiv_id"] for chunk in chunks]
-    titles = {paper["arxiv_id"]: paper["title"] for paper in papers}
-
-    abstracts = [paper["title"] + ". " + paper["abstract"] for paper in papers]
-    with_keywords = [text + " " + " ".join(paper["keywords"]) for text, paper in zip(abstracts, papers)]
-    bm25_abstracts = build_bm25(abstracts)
-    bm25_keywords = build_bm25(with_keywords)
-    bm25_chunks = build_bm25([text_to_embed(chunk, titles[chunk["arxiv_id"]]) for chunk in chunks])
+    bm25_abstracts = build_bm25([paper["title"] + ". " + paper["abstract"] for paper in papers])
+    factors = load_factors(model)
 
     methods = {
         "v2_abstract": {
@@ -47,7 +54,7 @@ if __name__ == "__main__":
         },
         "v3_chunks": {
             "label": "Full text (BGE)",
-            "search": lambda query: search_chunks(query, model, chunk_index, chunks),
+            "search": factors["dense"],
             "model": MODEL_NAME,
             "instruction": "",
         },
@@ -59,13 +66,13 @@ if __name__ == "__main__":
         },
         "v5_bm25_keywords": {
             "label": "Abstract + keywords (BM25)",
-            "search": lambda query: search_bm25(query, bm25_keywords, paper_ids),
+            "search": factors["keywords"],
             "model": "BM25",
             "instruction": "",
         },
         "v6_bm25_chunks": {
             "label": "Full text (BM25)",
-            "search": lambda query: search_bm25(query, bm25_chunks, chunk_ids),
+            "search": factors["bm25"],
             "model": "BM25",
             "instruction": "",
         },
@@ -78,5 +85,16 @@ if __name__ == "__main__":
         save_run(run_name, rows, method["model"], method["instruction"], len(ids))
         results[method["label"]] = rows
         out_of_corpus[method["label"]] = out_of_corpus_scores(queries, method["search"])
+
+    scored = [q for q in queries if q["expected_ids"]]
+    success = np.corrcoef([[1 / row["rank"] for row in rows] for rows in results.values()])
+    searches = [method["search"] for method in methods.values()]
+    plot_correlations(list(results), score_correlations(scored, searches, paper_ids), success)
+
+    print("\nv7_hybrid")
+    scores = {q["id"]: factor_scores(q["query"], factors, paper_ids) for q in scored}
+    rows, _ = cross_validate(scored, scores, FACTORS, paper_ids)
+    save_run("v7_hybrid", rows, MODEL_NAME + " + BM25", "", len(ids), "5-fold cross-validation")
+    results["Hybrid (cross-validated)"] = rows
 
     plot_all(results, random_rank_probabilities(queries, len(ids)), out_of_corpus)
