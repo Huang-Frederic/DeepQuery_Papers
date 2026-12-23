@@ -39,7 +39,11 @@ ollama pull qwen2.5:7b
 python src/data/fetch_arxiv.py  # papers of eval/corpus_v1.json -> data/raw/papers.jsonl
 python src/data/fetch_keywords.py  # adds the OpenAlex keywords
 python src/retrieval/index.py   # embeddings + FAISS index -> data/index/
+python src/data/make_citations.py  # adds fictive citations between papers (log-normal)
+python src/data/fetch_fulltext.py  # full texts from ar5iv or PDF, about 1 hour -> data/raw/html/ and pdf/
+python src/chunks.py            # full texts cut in chunks + FAISS index -> data/index/
 python src/evaluate.py <run_name> ["notes"]  # MRR, hit@1, hit@3 -> reports/runs.csv
+python src/plot_corpus.py       # citation distribution and map of the papers
 python src/benchmark.py         # every method on the test set + charts -> reports/figures/
 python src/rag.py "your question"  # top 3 papers + generated answer
 ```
