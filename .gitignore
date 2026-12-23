@@ -2,8 +2,9 @@
 rag_export/
 rag_export.zip
 
-# Course material from the teacher (PDFs at the root): not redistributed
+# Course material from the teacher: not redistributed
 /*.pdf
+/documents/
 
 # Data is not versioned (course advice: "Do not commit data"),
 # the scripts regenerate it. The leading "/" limits the rule to the root folder,
