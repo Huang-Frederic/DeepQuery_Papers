@@ -247,7 +247,17 @@ The prompt was not changed after reading these answers. To try next: ask for a p
 
 The project report is in `reports/report.md`.
 
-## 2026-12-23 - Training scores
+## 2026-12-23 - Training scores and timeline
 
 - `src/tune_hybrid.py` now saves every fold of the 20 splits in `reports/details/tuning.csv`: weights, training MRR and validation MRR. Before, the training scores were lost. The validation results are identical.
 - Hybrid with 4 factors: 0.907 on the training queries, 0.839 on the validation queries. This gap of 0.07 is overfitting.
+- `reports/timeline.md` tells the project step by step, with its chart (`src/timeline.py`).
+
+## 2026-12-23 - Leads measured before the next steps
+
+Quick tests on the 27 queries, with scripts that were not kept. They only choose what to build next: everything kept will be measured again and logged in `runs.csv`.
+
+- Realistic citations. Ours are random: BERT gets 2, RAG 1, ColBERT 0. With the same log-normal law, but the largest draws given to the papers with the most real citations (OpenAlex), the hybrid goes from 0.839 to 0.891. Careful: 18 of our 20 papers are in the 10% most cited, so the test set favors popularity.
+- Every weight at 0.1 or more, so BM25 is not at 0: 0.880 instead of 0.886 with realistic citations. With the citations also limited to 0.2: 0.905.
+- Threshold: keeping only the papers with at least 80% of the score of the first one leaves 2.3 papers instead of 3, and loses no expected paper. At 95%, 1.4 papers but some expected papers are lost.
+- Other methods alone: mean of the 3 best chunks 0.851, fusion of the ranks (RRF) 0.838, LSA 0.761, TF-IDF 0.736. BGE with its query instruction is worse (0.790 against 0.831).
