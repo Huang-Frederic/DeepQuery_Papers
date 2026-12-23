@@ -91,10 +91,10 @@ if __name__ == "__main__":
     searches = [method["search"] for method in methods.values()]
     plot_correlations(list(results), score_correlations(scored, searches, paper_ids), success)
 
-    print("\nv7_hybrid")
+    print("\nv9_realistic_citations")
     scores = {q["id"]: factor_scores(q["query"], factors, paper_ids) for q in scored}
     rows, _ = cross_validate(scored, scores, FACTORS, paper_ids)
-    save_run("v7_hybrid", rows, MODEL_NAME + " + BM25", "", len(ids), "5-fold cross-validation")
+    save_run("v9_realistic_citations", rows, MODEL_NAME + " + BM25", "", len(ids), "5-fold cross-validation")
     results["Hybrid (cross-validated)"] = rows
 
     plot_all(results, random_rank_probabilities(queries, len(ids)), out_of_corpus)

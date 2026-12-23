@@ -299,3 +299,38 @@ The queries were read and approved before being used.
 
 - v7_hybrid: 0.904 on average over 20 splits, 0.932 on the training queries. The gap is 0.03, against 0.07 with 27 queries.
 - "I don't know" with a threshold on the first score still does not work: the 8 out-of-corpus queries score like the others.
+
+## 2026-12-23 - Realistic citations (runs v9)
+
+- `src/data/fetch_citations.py` reads the real number of citations on OpenAlex, frozen in `eval/real_citations.json`. Only the order of the papers is used.
+- `src/data/make_citations.py` draws 212 numbers from the same log-normal law (median 4, sigma 1) and gives the largest to the most popular papers. A paper still only cites older ones. Saved in `realistic_references`, the random version stays in `references`.
+- Result: 1333 citations, median 4, max 47 (BERT, 2 before), 3 papers never cited. 4 recent papers are capped, RAG best practices still has 0.
+
+Mean of 20 splits, 57 queries:
+
+| run | training MRR | validation MRR | range |
+|---|---|---|---|
+| v7_hybrid, random citations | 0.932 | 0.904 | 0.871 to 0.921 |
+| v9_realistic_citations | 0.949 | 0.908 | 0.885 to 0.925 |
+| v9_without_dense | 0.858 | 0.821 | 0.805 to 0.836 |
+| v9_without_bm25 | 0.947 | 0.931 | 0.903 to 0.942 |
+| v9_without_keywords | 0.905 | 0.881 | 0.854 to 0.903 |
+| v9_without_citations | 0.933 | 0.906 | 0.871 to 0.921 |
+| v9_equal_weights, no tuning | | 0.894 | |
+
+Paired bootstrap on the queries:
+
+| comparison | difference | 95% interval |
+|---|---|---|
+| hybrid - BGE alone | +0.054 | 0.000 to 0.113 |
+| realistic - random citations | +0.004 | -0.029 to 0.038 |
+| hybrid - hybrid without the keywords | +0.027 | -0.015 to 0.070 |
+| hybrid without BM25 full text - hybrid | +0.023 | 0.006 to 0.044 |
+
+- The gain seen before on 27 queries (0.839 to 0.891) is not confirmed. On the first split, 29 random draws out of 100 do as well as the realistic citations.
+- By group, realistic against random: famous papers 0.947 against 0.894, random papers 0.936 against 0.966. Popularity moves the famous papers up, at the expense of the others.
+- Influence (`citation_weight.png`): best around 0.15 to 0.2. The queries on random papers fall from 0.95 to 0.87 with a weight of 0.3, and to 0.40 with 0.5.
+- The hybrid is now at the limit of being proven better than BGE alone.
+- Weights tuned on all the `dev` queries: BGE 0.7, BM25 full text 0, keywords 0.2, citations 0.1. MRR 0.945 on these same queries, too optimistic.
+
+To do next: BM25 on the full text with a minimum weight of 0.1 and the citations limited to 0.2, with the new methods.

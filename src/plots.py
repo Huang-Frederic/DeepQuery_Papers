@@ -216,18 +216,22 @@ def plot_weights(grid, mrr):
     save(fig, "hybrid_weights")
 
 
-def plot_citation_weight(grid, mrr):
-    weights = sorted(set(grid[:, 3]))
-    best = [max(value for row, value in zip(grid, mrr) if row[3] == weight) for weight in weights]
-    fig, ax = plt.subplots(figsize=(7.5, 3.8))
-    ax.plot(weights, best, color=COLORS[0], linewidth=2, marker="o", markersize=7, markeredgecolor="white")
-    for weight, value in zip(weights, best):
-        ax.text(weight, value + 0.04, f"{value:.2f}", ha="center", fontsize=9)
-    ax.set_ylim(0, 1.05)
-    ax.set_xticks(weights)
-    ax.set_xlabel("weight of the citations")
-    ax.grid(axis="y")
-    title(ax, "Effect of the citations", "MRR of the best mix of the other factors, tuned and measured on the same queries")
+def plot_citation_weight(weights, curves, groups):
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.2), sharey=True)
+    panels = [
+        (axes[0], curves, "Random or realistic citations", "MRR on all the queries"),
+        (axes[1], groups, "Who gains from popularity?", "MRR with the realistic citations, by group of queries"),
+    ]
+    for ax, lines, text, subtitle in panels:
+        for color, marker, (label, values) in zip(COLORS, "os^D", lines.items()):
+            ax.plot(weights, values, color=color, linewidth=2, marker=marker, markersize=6, markeredgecolor="white", label=label)
+        ax.set_ylim(0, 1.05)
+        ax.set_xticks([i / 10 for i in range(11)])
+        ax.set_xlabel("weight of the citations")
+        ax.grid(axis="y")
+        ax.legend(loc="lower left")
+        title(ax, text, subtitle)
+    fig.tight_layout()
     save(fig, "citation_weight")
 
 

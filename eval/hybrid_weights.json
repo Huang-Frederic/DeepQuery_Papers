@@ -1,6 +1,6 @@
 {
-  "dense": 0.8,
+  "dense": 0.7,
   "bm25": 0.0,
-  "keywords": 0.1,
+  "keywords": 0.2,
   "citations": 0.1
 }

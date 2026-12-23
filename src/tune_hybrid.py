@@ -8,7 +8,7 @@ from itertools import product
 
 import numpy as np
 
-from evaluate import load_queries, mean_reciprocal_rank, rank_queries, save_run
+from evaluate import DETAILS_DIR, load_queries, mean_reciprocal_rank, rank_queries, save_run
 from hybrid import FACTORS, WEIGHTS_FILE, combine, factor_scores, load_factors
 from plots import plot_citation_weight, plot_weights
 from retrieval.index import MODEL_NAME, load_model, load_papers
@@ -17,7 +17,8 @@ FOLDS = 5
 STEP = 0.1
 REPEATS = 20
 SHUFFLES = 100
-TUNING_FILE = "reports/details/tuning.csv"
+TUNING_FILE = DETAILS_DIR + "/tuning.csv"
+GROUPS = {"test_set_v0": "Old queries", "random_paper": "New, random papers", "famous_paper": "New, famous papers"}
 
 
 def weight_grid(names):
@@ -94,6 +95,11 @@ def shuffle_citations(scores, seed):
     return shuffled
 
 
+def citation_curve(queries, scores, others, steps, paper_ids):
+    mixes = np.array([[*(np.array(others) * (1 - step)), step] for step in steps])
+    return np.mean([reciprocal_ranks(q, scores, mixes, paper_ids) for q in queries], axis=0)
+
+
 def show(weights):
     return "  ".join(f"{name}={weight:.2f}" for name, weight in zip(FACTORS, weights))
 
@@ -101,14 +107,18 @@ def show(weights):
 if __name__ == "__main__":
     paper_ids = [paper["arxiv_id"] for paper in load_papers()]
     queries = [q for q in load_queries() if q["expected_ids"]]
-    factors = load_factors(load_model())
-    scores = {q["id"]: factor_scores(q["query"], factors, paper_ids) for q in queries}
+    model = load_model()
+    all_scores = {}
+    for field in ("references", "realistic_references"):
+        factors = load_factors(model, field)
+        all_scores[field] = {q["id"]: factor_scores(q["query"], factors, paper_ids) for q in queries}
+    random_scores, realistic_scores = all_scores.values()
 
-    experiments = {"v7_hybrid": FACTORS}
+    experiments = {"v7_hybrid": (random_scores, FACTORS), "v9_realistic_citations": (realistic_scores, FACTORS)}
     for removed in FACTORS:
-        experiments["v7_without_" + removed] = [name for name in FACTORS if name != removed]
+        experiments["v9_without_" + removed] = (realistic_scores, [name for name in FACTORS if name != removed])
     tuning = []
-    for run_name, names in experiments.items():
+    for run_name, (scores, names) in experiments.items():
         print("\n" + run_name)
         rows, fold_weights = cross_validate(queries, scores, names, paper_ids)
         save_run(run_name, rows, MODEL_NAME + " + BM25", "", len(paper_ids), "5-fold cross-validation")
@@ -125,9 +135,10 @@ if __name__ == "__main__":
         print(f"on the training queries: mean MRR={np.mean(train):.3f}")
     save_tuning(tuning)
 
-    print("\nv7_equal_weights")
+    scores = realistic_scores
+    print("\nv9_equal_weights")
     rows = rank_with(queries, scores, [1 / len(FACTORS)] * len(FACTORS), paper_ids)
-    save_run("v7_equal_weights", rows, MODEL_NAME + " + BM25", "", len(paper_ids), "no tuning")
+    save_run("v9_equal_weights", rows, MODEL_NAME + " + BM25", "", len(paper_ids), "no tuning")
 
     grid = weight_grid(FACTORS)
     final = best_weights(queries, scores, grid, paper_ids)
@@ -144,10 +155,19 @@ if __name__ == "__main__":
         weights = best_weights(queries, shuffled, grid, paper_ids)
         tuned.append(mean_reciprocal_rank(rank_with(queries, shuffled, weights, paper_ids)))
         validated.append(mean_reciprocal_rank(cross_validate(queries, shuffled, FACTORS, paper_ids)[0]))
-    print(f"\n{SHUFFLES} other random citations, tuned on all the queries: "
+    print(f"\n{SHUFFLES} random citations, tuned on all the queries: "
           f"mean MRR={np.mean(tuned):.3f}, {min(tuned):.3f} to {max(tuned):.3f}")
     print(f"same, cross-validated: mean MRR={np.mean(validated):.3f}, {min(validated):.3f} to {max(validated):.3f}")
 
     grid_mrr = np.mean([reciprocal_ranks(q, scores, grid, paper_ids) for q in queries], axis=0)
     plot_weights(grid, grid_mrr)
-    plot_citation_weight(grid, grid_mrr)
+
+    others = final[:3] / final[:3].sum()
+    steps = np.linspace(0, 1, 21)
+    plot_citation_weight(steps, {
+        "Realistic": citation_curve(queries, realistic_scores, others, steps, paper_ids),
+        "Random": citation_curve(queries, random_scores, others, steps, paper_ids),
+    }, {
+        label: citation_curve([q for q in queries if q["origin"] == origin], realistic_scores, others, steps, paper_ids)
+        for origin, label in GROUPS.items()
+    })

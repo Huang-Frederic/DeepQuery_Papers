@@ -1,21 +1,23 @@
-# chart of the project step by step, from runs.csv and tuning.csv
+# chart of the project step by step, from runs.csv and the tuning files
 # run from root: python src/timeline.py
 
 import csv
 
 import matplotlib.pyplot as plt
 
-from plots import AXIS, COLORS, INK, MUTED, save, title
+from plots import AXIS, COLORS, FIGURES_DIR, INK, save, title
 
-STEPS = [
+OLD_STEPS = [
     ("v1_baseline", "1. Abstract, 20 papers"),
     ("v2_abstract", "2. Abstract, 212 papers"),
     ("v3_chunks", "3. Full text in chunks"),
     ("v4_bm25_abstract", "4. BM25, abstract"),
     ("v5_bm25_keywords", "4. BM25, abstract + keywords"),
     ("v6_bm25_chunks", "4. BM25, full text"),
-    ("v7_equal_weights", "5. Hybrid, equal weights"),
     ("v7_hybrid", "5. Hybrid, tuned weights"),
+]
+NEW_STEPS = OLD_STEPS[1:] + [
+    ("v9_realistic_citations", "8. Realistic citations"),
 ]
 
 
@@ -24,33 +26,38 @@ def read(path):
         return list(csv.DictReader(f))
 
 
-def mean(rows, column):
-    return sum(float(row[column]) * int(row["validation_queries"]) for row in rows) / sum(
-        int(row["validation_queries"]) for row in rows)
+def tuned_scores(tuning, run):
+    rows = [row for row in tuning if row["run"] == run]
+    queries = sum(int(row["validation_queries"]) for row in rows)
+    validation = sum(float(row["validation_mrr"]) * int(row["validation_queries"]) for row in rows) / queries
+    training = sum(float(row["train_mrr"]) for row in rows) / len(rows)
+    return validation, training
+
+
+def plot_steps(ax, steps, test_set, tuning_file):
+    runs = {row["run"]: float(row["mrr"]) for row in read("reports/runs.csv") if test_set in row["test_set"]}
+    tuning = read(tuning_file)
+    tuned = {row["run"] for row in tuning}
+    ax.set_yticks(range(len(steps)), [label for _, label in steps])
+    for y, (run, _) in enumerate(steps):
+        value = runs[run]
+        if run in tuned:
+            value, training = tuned_scores(tuning, run)
+            ax.plot(training, y, marker="D", color=COLORS[1], markersize=8, markeredgecolor="white", zorder=3)
+            ax.text(training + 0.025, y, f"{training:.3f} in training", va="center", fontsize=10)
+        ax.barh(y, value, height=0.45, color=AXIS if run == "v1_baseline" else COLORS[0])
+        ax.text(value - 0.015, y, f"{value:.3f}", va="center", ha="right",
+                color=INK if run == "v1_baseline" else "white")
+    ax.set_xlim(0, 1.35)
+    ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8, 1])
+    ax.invert_yaxis()
 
 
 if __name__ == "__main__":
-    runs = {row["run"]: float(row["mrr"]) for row in read("reports/runs.csv") if "v0" in row["test_set"]}
-    tuning = [row for row in read("reports/details/tuning.csv") if row["run"] == "v7_hybrid"]
-    split_means = {}
-    for split in {row["split"] for row in tuning}:
-        rows = [row for row in tuning if row["split"] == split]
-        split_means[split] = mean(rows, "validation_mrr")
-    runs["v7_hybrid"] = sum(split_means.values()) / len(split_means)
-    train = sum(float(row["train_mrr"]) for row in tuning) / len(tuning)
-
-    labels = [label for _, label in STEPS]
-    values = [runs[run] for run, _ in STEPS]
-    fig, ax = plt.subplots(figsize=(8, 5))
-    ax.barh(labels, values, height=0.45, color=[AXIS] + [COLORS[0]] * (len(STEPS) - 1))
-    for y, value in enumerate(values):
-        ax.text(value - 0.015, y, f"{value:.3f}", va="center", ha="right", color=INK if y == 0 else "white")
-    last = len(STEPS) - 1
-    ax.plot(train, last, marker="D", color=COLORS[1], markersize=8, markeredgecolor="white")
-    ax.text(train + 0.02, last, f"{train:.3f} on the training questions", va="center", fontsize=10)
-    ax.axhline(0.5, color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
-    ax.set_xlim(0, 1.3)
-    ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8, 1])
-    ax.invert_yaxis()
-    title(ax, "MRR step by step", "same 27 questions; step 1 is easier, it searches 20 papers instead of 212")
-    save(fig, "timeline")
+    fig, (left, right) = plt.subplots(1, 2, figsize=(15, 4.8))
+    plot_steps(left, OLD_STEPS, "v0", "reports/details/tuning.csv")
+    title(left, "First test set, 27 questions", "MRR; step 1 is easier, it searches 20 papers instead of 212")
+    plot_steps(right, NEW_STEPS, "v1", "reports/details/test_set_v1/tuning.csv")
+    title(right, "New test set, 57 tuning questions", "MRR; the same methods measured again, then the new steps")
+    fig.tight_layout()
+    save(fig, "timeline", FIGURES_DIR)

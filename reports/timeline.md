@@ -1,7 +1,7 @@
 # Project timeline
 
 The project in the order it happened, for the presentation. One section per step: what we changed, why, the numbers, what we learned.
-Details and failures are in `journal.md`, every run is in `runs.csv`, the training and validation scores are in `details/tuning.csv`.
+Details and failures are in `journal.md`, every run is in `runs.csv`, the training and validation scores are in `details/tuning.csv` (first test set) and `details/test_set_v1/tuning.csv` (new one).
 
 MRR = 1 / rank of the first expected paper, averaged over the questions. 1 means always first.
 
@@ -18,6 +18,18 @@ MRR = 1 / rank of the first expected paper, averaged over the questions. 1 means
 | 5 | 2026-12-23 | Hybrid with 4 factors, tuned weights | 212 | 0.839 | 0.77 | 0.90 |
 
 Steps 1 to 5 use the same 27 questions (test set v0). Step 5 is the mean of 20 cross-validation splits, the first split alone gives 0.809.
+
+From step 7, everything is measured on the 57 tuning questions of the new test set, so these numbers cannot be compared with the table above:
+
+| Step | Method | MRR | hit@1 | hit@3 |
+|---|---|---|---|---|
+| 2 | BGE on title + abstract | 0.794 | 0.72 | 0.86 |
+| 3 | BGE on the full text | 0.854 | 0.77 | 0.93 |
+| 4 | BM25 on the full text | 0.770 | 0.67 | 0.86 |
+| 5 | Hybrid, random citations | 0.904 | 0.84 | 0.96 |
+| 8 | Hybrid, realistic citations | 0.908 | 0.84 | 0.98 |
+
+The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from the first split.
 
 ## Step 1 - Start small
 
@@ -79,4 +91,24 @@ Steps 1 to 5 use the same 27 questions (test set v0). Step 5 is the mean of 20 c
 
 - **Change**: test set v1, 100 questions: the 30 old ones and 70 new ones. 65 to tune, 35 kept aside for the final measure.
 - **Why**: 27 questions are too few, and they only target famous papers.
-- **Numbers**: the methods will be measured again on the 65 tuning questions, so every next step can be compared.
+- **Result**: every method measured again, see the second table. The order of the methods does not change, except that BGE on the abstracts now beats BM25 on the full text.
+- **Learned**: the new questions are easier. A random paper is often the only one on its subject.
+- **Learned**: the overfitting shrinks. The gap between training and validation goes from 0.07 to 0.03 for the same hybrid.
+- **Commit**: `151291c`.
+
+## Step 8 - Realistic popularity
+
+- **Change**: same log-normal law, but the largest numbers of citations go to the papers that are really popular (order taken from OpenAlex). BERT goes from 2 citations to 47. The random version is kept to compare.
+- **Why**: with random citations, popularity says nothing about the papers.
+
+| Citations | Training MRR | Validation MRR |
+|---|---|---|
+| None | 0.933 | 0.906 |
+| Random | 0.932 | 0.904 |
+| Realistic | 0.949 | 0.908 |
+
+- **Result**: no proven gain. Realistic against random: +0.004, 95% interval -0.029 to 0.038. A first test on the old 27 questions gave 0.839 to 0.891, the new questions do not confirm it.
+- **Learned**: popularity helps for famous papers and hurts for the others. With a weight of 0.5, the questions on random papers fall from 0.95 to 0.40. Its weight has to stay at 0.2 or less.
+- **Weights kept**: BGE 0.7, BM25 full text 0, keywords 0.2, citations 0.1.
+
+![Effect of the citations](figures/test_set_v1/citation_weight.png)
