@@ -1,6 +1,7 @@
 # weights of the hybrid search, chosen with a 5-fold cross-validation
 # run from root: python src/tune_hybrid.py
 
+import csv
 import json
 import random
 from itertools import product
@@ -16,6 +17,7 @@ FOLDS = 5
 STEP = 0.1
 REPEATS = 20
 SHUFFLES = 100
+TUNING_FILE = "reports/details/tuning.csv"
 
 
 def weight_grid(names):
@@ -62,6 +64,26 @@ def cross_validate(queries, scores, names, paper_ids, seed=0):
     return sorted(rows, key=lambda row: row["id"]), fold_weights
 
 
+def tuning_rows(run_name, seed, queries, scores, rows, fold_weights, paper_ids):
+    validated = {row["id"]: row for row in rows}
+    lines = []
+    for fold, (test, weights) in enumerate(zip(make_folds(queries, seed), fold_weights)):
+        train = [q for q in queries if q not in test]
+        line = {"run": run_name, "split": seed, "fold": fold, "train_queries": len(train), "validation_queries": len(test)}
+        line["train_mrr"] = round(mean_reciprocal_rank(rank_with(train, scores, weights, paper_ids)), 5)
+        line["validation_mrr"] = round(mean_reciprocal_rank([validated[q["id"]] for q in test]), 5)
+        line.update({name: round(float(weight), 3) for name, weight in zip(FACTORS, weights)})
+        lines.append(line)
+    return lines
+
+
+def save_tuning(lines):
+    with open(TUNING_FILE, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(lines[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(lines)
+
+
 def shuffle_citations(scores, seed):
     column = FACTORS.index("citations")
     order = np.random.default_rng(seed).permutation(len(next(iter(scores.values()))))
@@ -85,15 +107,23 @@ if __name__ == "__main__":
     experiments = {"v7_hybrid": FACTORS}
     for removed in FACTORS:
         experiments["v7_without_" + removed] = [name for name in FACTORS if name != removed]
+    tuning = []
     for run_name, names in experiments.items():
         print("\n" + run_name)
         rows, fold_weights = cross_validate(queries, scores, names, paper_ids)
         save_run(run_name, rows, MODEL_NAME + " + BM25", "", len(paper_ids), "5-fold cross-validation")
         for weights in fold_weights:
             print("fold weights:", show(weights))
-        repeats = [mean_reciprocal_rank(cross_validate(queries, scores, names, paper_ids, seed)[0])
-                   for seed in range(REPEATS)]
+        repeats, train = [], []
+        for seed in range(REPEATS):
+            rows, fold_weights = cross_validate(queries, scores, names, paper_ids, seed)
+            lines = tuning_rows(run_name, seed, queries, scores, rows, fold_weights, paper_ids)
+            repeats.append(mean_reciprocal_rank(rows))
+            train += [line["train_mrr"] for line in lines]
+            tuning += lines
         print(f"{REPEATS} random splits: mean MRR={np.mean(repeats):.3f}, {min(repeats):.3f} to {max(repeats):.3f}")
+        print(f"on the training queries: mean MRR={np.mean(train):.3f}")
+    save_tuning(tuning)
 
     print("\nv7_equal_weights")
     rows = rank_with(queries, scores, [1 / len(FACTORS)] * len(FACTORS), paper_ids)

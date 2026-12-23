@@ -246,3 +246,8 @@ Failures:
 The prompt was not changed after reading these answers. To try next: ask for a partial answer instead of a refusal, and treat a pasted abstract as "find similar papers".
 
 The project report is in `reports/report.md`.
+
+## 2026-12-23 - Training scores
+
+- `src/tune_hybrid.py` now saves every fold of the 20 splits in `reports/details/tuning.csv`: weights, training MRR and validation MRR. Before, the training scores were lost. The validation results are identical.
+- Hybrid with 4 factors: 0.907 on the training queries, 0.839 on the validation queries. This gap of 0.07 is overfitting.
