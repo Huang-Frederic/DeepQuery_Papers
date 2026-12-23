@@ -36,7 +36,8 @@ ollama pull qwen2.5:7b
 ## Usage
 
 ```bash
-python src/data/fetch_arxiv.py  # corpus v0 -> data/raw/papers.jsonl
+python src/data/fetch_arxiv.py  # papers of eval/corpus_v1.json -> data/raw/papers.jsonl
+python src/data/fetch_keywords.py  # adds the OpenAlex keywords
 python src/retrieval/index.py   # embeddings + FAISS index -> data/index/
 python src/evaluate.py <run_name> ["notes"]  # MRR, hit@1, hit@3 -> reports/runs.csv
 python src/benchmark.py         # every method on the test set + charts -> reports/figures/
@@ -47,4 +48,4 @@ Run every command from the project root. Each evaluation adds one line to `repor
 
 ## Data
 
-arXiv metadata (titles, abstracts, authors) is released under CC0. The `data/` folder is not versioned: the scripts regenerate it.
+arXiv metadata (titles, abstracts, authors) and OpenAlex keywords are released under CC0. The `data/` folder is not versioned: the scripts regenerate it.
