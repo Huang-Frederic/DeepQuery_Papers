@@ -223,3 +223,26 @@ Failures:
 - DQN gets worse, rank 5 to 7: both BM25 scores push the Atari paper down.
 - q14 (BERT, "not the LSTM one") goes from 1 to 3 in the first split, because of BM25.
 - 27 queries are not enough to tune 4 weights: they change from one fold to another (BGE 0.6 to 0.9).
+
+## 2026-12-23 - RAG v2 and checks on the answers
+
+- `src/rag.py` now uses the hybrid search with the final weights. The LLM gets, for each of the 3 papers, the abstract and its 2 best passages, instead of the abstract only. Context raised to 8192 tokens, the longest prompt is 3300.
+- `src/check_answers.py` generates the answers to the 30 queries and checks the citations. Same LLM as before (qwen2.5:7b, temperature 0), same instructions.
+- This follows the decision of 2026-10-17: the answers are not scored, only checked automatically and read.
+
+| check | result |
+|---|---|
+| answers citing an id that was not given | 0 / 30 |
+| answered, among the queries with an expected paper | 19 / 27 |
+| cite an expected paper, among the answered | 18 / 19 |
+| out-of-corpus queries refused | 2 / 3 |
+
+Failures:
+- 8 wrong refusals, all with an expected paper among the 3 given: 5 similar_paper queries (an abstract is not a question) and q03, q05, q17, where the right paper was first. For q05 the model says that the ResNet paper does not explain the problem.
+- q23 (molecules, out of corpus): answered from general knowledge, with a citation to an unrelated GNN paper. The id check cannot see this.
+- q08 (DQN): the Atari paper is not in the top 3, the answer comes from two other papers.
+- q13: right paper (SAC), but the answer calls PPO off-policy, which is false.
+
+The prompt was not changed after reading these answers. To try next: ask for a partial answer instead of a refusal, and treat a pasted abstract as "find similar papers".
+
+The project report is in `reports/report.md`.
