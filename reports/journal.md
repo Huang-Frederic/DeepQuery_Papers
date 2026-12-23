@@ -261,3 +261,25 @@ Quick tests on the 27 queries, with scripts that were not kept. They only choose
 - Every weight at 0.1 or more, so BM25 is not at 0: 0.880 instead of 0.886 with realistic citations. With the citations also limited to 0.2: 0.905.
 - Threshold: keeping only the papers with at least 80% of the score of the first one leaves 2.3 papers instead of 3, and loses no expected paper. At 95%, 1.4 papers but some expected papers are lost.
 - Other methods alone: mean of the 3 best chunks 0.851, fusion of the ranks (RRF) 0.838, LSA 0.761, TF-IDF 0.736. BGE with its query instruction is worse (0.790 against 0.831).
+
+## 2026-12-23 - Test set v1, 100 queries
+
+- `eval/test_set_v1.jsonl`: the 30 queries of v0, unchanged, and 70 new ones.
+- New queries: 40 on papers drawn at random (10 per topic, seed 1), 20 on the famous papers, 10 out of corpus.
+- Two groups. `dev`, 65 queries: the 30 old ones and 35 new ones, to compare and tune. `final`, 35 new queries, 30 with an expected paper: not measured before the end. The old queries are all in `dev`, because we already used them many times.
+- Written by an LLM, like most of v0. This time it had read the abstracts, which is needed for unknown papers. The queries describe a need in other words: on average 40% of their words are in the abstract for the random papers, 48% for the famous ones.
+- Other right answers: for every query, the first 4 papers of 4 methods were read in random order. 3 queries got a second expected paper (LoRA, PPO, SAC).
+- For the out-of-corpus queries, the subject was searched in the full texts. "RLHF" was replaced, one paper is about human preferences.
+
+First look at the 57 scored `dev` queries:
+
+| Queries | n | BGE abstract | BGE full text | BM25 full text | Hybrid, old weights |
+|---|---|---|---|---|---|
+| v0 | 27 | 0.658 | 0.831 | 0.688 | 0.900 (tuned on them) |
+| new, random papers | 20 | 0.942 | 0.904 | 0.864 | 0.975 |
+| new, famous papers | 10 | 0.867 | 0.817 | 0.803 | 0.817 |
+
+- The random papers are easier to find, not harder: each one is often the only paper on its subject.
+- On the new queries the abstract is as good as the full text. The gain of step 3 comes from the queries of v0, mostly the acronyms.
+
+The queries were read and approved before being used.

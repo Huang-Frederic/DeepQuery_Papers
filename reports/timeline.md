@@ -74,3 +74,9 @@ Steps 1 to 5 use the same 27 questions (test set v0). Step 5 is the mean of 20 c
 - **Result**: 0 invented citation out of 30 answers, 19 answers out of 27, and 18 of these 19 cite an expected paper.
 - **Learned**: the LLM refuses too often, 8 times with the right paper in front of it.
 - **Commits**: `c6429f9`, `5971ee9`.
+
+## Step 7 - More questions
+
+- **Change**: test set v1, 100 questions: the 30 old ones and 70 new ones. 65 to tune, 35 kept aside for the final measure.
+- **Why**: 27 questions are too few, and they only target famous papers.
+- **Numbers**: the methods will be measured again on the 65 tuning questions, so every next step can be compared.
