@@ -10,9 +10,9 @@ from datetime import datetime
 
 from retrieval.index import MODEL_NAME, QUERY_INSTRUCTION, load_index, load_model, search
 
-TEST_FILE = "eval/test_set_v0.jsonl"
+TEST_FILE = "eval/test_set_v1.jsonl"
 RUNS_FILE = "reports/runs.csv"
-DETAILS_DIR = "reports/details"
+DETAILS_DIR = "reports/details/test_set_v1"
 
 GROUPS = [
     ("intent", "problem"),
@@ -25,9 +25,11 @@ GROUPS = [
 ]
 
 
-def load_queries():
+# the "final" queries are kept for the last measure, never use them to compare or tune
+def load_queries(split="dev"):
     with open(TEST_FILE, encoding="utf-8") as f:
-        return [json.loads(line) for line in f]
+        queries = [json.loads(line) for line in f]
+    return [q for q in queries if q["split"] == split]
 
 
 def expected_ranks(results, expected_ids):
@@ -53,6 +55,7 @@ def rank_queries(queries, search_fn):
             "id": q["id"],
             "intent": q["intent"],
             "difficulty": q["difficulty"],
+            "origin": q["origin"],
             "rank": min(ranks),
             "recall3": round(sum(rank <= 3 for rank in ranks) / min(3, len(ranks)), 3),
             "expected": " ".join(q["expected_ids"]),

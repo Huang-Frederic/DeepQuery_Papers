@@ -3,10 +3,10 @@
 
 import csv
 
-from evaluate import load_queries
+from evaluate import DETAILS_DIR, load_queries
 from rag import answer, check_citations, load_rag
 
-ANSWERS_FILE = "reports/details/v8_answers.csv"
+ANSWERS_FILE = DETAILS_DIR + "/v8_answers.csv"
 
 
 def refused(text):

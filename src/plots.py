@@ -12,6 +12,7 @@ from matplotlib.colors import BoundaryNorm, LinearSegmentedColormap, ListedColor
 from evaluate import hit_at, mean_reciprocal_rank
 
 FIGURES_DIR = "reports/figures"
+RESULTS_DIR = FIGURES_DIR + "/test_set_v1"
 COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"]
 INK, MUTED, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 RANK_COLORS = ["#cce3fd", "#84b9f3", "#257de0", "#0e3d7e"]
@@ -45,9 +46,9 @@ plt.rcParams.update({
 })
 
 
-def save(fig, name):
-    os.makedirs(FIGURES_DIR, exist_ok=True)
-    fig.savefig(f"{FIGURES_DIR}/{name}.png", dpi=160, bbox_inches="tight", facecolor="white")
+def save(fig, name, folder=RESULTS_DIR):
+    os.makedirs(folder, exist_ok=True)
+    fig.savefig(f"{folder}/{name}.png", dpi=160, bbox_inches="tight", facecolor="white")
     plt.close(fig)
 
 
@@ -132,7 +133,7 @@ def plot_ranks(results):
     columns = sorted(range(len(first_rows)), key=lambda i: order.index(first_rows[i]["difficulty"]))
     ranks = [[rows[i]["rank"] for i in columns] for rows in results.values()]
 
-    fig, ax = plt.subplots(figsize=(12, 1.2 + 0.5 * len(results)))
+    fig, ax = plt.subplots(figsize=(max(12, 0.36 * len(columns)), 1.2 + 0.5 * len(results)))
     cmap = ListedColormap(RANK_COLORS)
     norm = BoundaryNorm([0.5, 1.5, 3.5, 10.5, 10000], cmap.N)
     ax.pcolormesh(ranks, cmap=cmap, norm=norm, edgecolors="white", linewidth=2)
@@ -191,7 +192,7 @@ def plot_all(results, random_probabilities, out_of_corpus):
     plot_difficulty(results)
     plot_ranks(results)
     plot_scores(results, out_of_corpus)
-    print("\ncharts saved in", FIGURES_DIR)
+    print("\ncharts saved in", RESULTS_DIR)
 
 
 # the columns of grid follow FACTORS: dense, bm25, keywords, citations

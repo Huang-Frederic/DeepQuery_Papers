@@ -283,3 +283,19 @@ First look at the 57 scored `dev` queries:
 - On the new queries the abstract is as good as the full text. The gain of step 3 comes from the queries of v0, mostly the acronyms.
 
 The queries were read and approved before being used.
+
+## 2026-12-23 - Every method on test set v1
+
+- `src/evaluate.py` now reads test set v1 and only gives the `dev` queries. Details and charts go to `reports/details/test_set_v1/` and `reports/figures/test_set_v1/`, the ones of v0 are kept.
+
+| run | MRR | hit@1 | hit@3 | recall@3 |
+|---|---|---|---|---|
+| v2_abstract | 0.794 | 0.72 | 0.86 | 0.83 |
+| v3_chunks | 0.854 | 0.77 | 0.93 | 0.92 |
+| v4_bm25_abstract | 0.708 | 0.60 | 0.81 | 0.79 |
+| v5_bm25_keywords | 0.744 | 0.67 | 0.81 | 0.79 |
+| v6_bm25_chunks | 0.770 | 0.67 | 0.86 | 0.85 |
+| v7_hybrid, first split | 0.898 | 0.84 | 0.96 | 0.94 |
+
+- v7_hybrid: 0.904 on average over 20 splits, 0.932 on the training queries. The gap is 0.03, against 0.07 with 27 queries.
+- "I don't know" with a threshold on the first score still does not work: the 8 out-of-corpus queries score like the others.
