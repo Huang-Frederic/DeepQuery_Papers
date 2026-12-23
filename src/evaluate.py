@@ -30,6 +30,15 @@ def load_queries():
         return [json.loads(line) for line in f]
 
 
+def recall_at(ranked_ids, expected_ids, k):
+    found = len(set(ranked_ids[:k]) & set(expected_ids))
+    return found / min(k, len(expected_ids))
+
+
+def out_of_corpus_scores(queries, search_fn):
+    return [search_fn(q["query"])[0][1] for q in queries if not q["expected_ids"]]
+
+
 def rank_queries(queries, search_fn):
     rows = []
     for q in queries:
@@ -45,6 +54,7 @@ def rank_queries(queries, search_fn):
             "intent": q["intent"],
             "difficulty": q["difficulty"],
             "rank": rank,
+            "recall3": round(recall_at(ranked_ids, q["expected_ids"], 3), 3),
             "expected": " ".join(q["expected_ids"]),
             "top3": " ".join(ranked_ids[:3]),
             "top1_score": round(results[0][1], 3),
@@ -77,17 +87,20 @@ def already_logged(run):
     return False
 
 
-def save_run(run_name, rows, model_name, instruction, notes=""):
+def save_run(run_name, rows, model_name, instruction, papers, notes=""):
     run = {
         "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "run": run_name,
         "model": model_name,
         "instruction": instruction or "none",
         "test_set": TEST_FILE,
+        "papers": papers,
         "notes": notes,
         "n": len(rows),
     }
     run["mrr"], run["hit1"], run["hit3"] = print_scores("all", rows)
+    run["recall3"] = round(sum(row["recall3"] for row in rows) / len(rows), 2)
+    print(f"recall@3={run['recall3']:.2f}")
     for field, value in GROUPS:
         group = [row for row in rows if row[field] == value]
         run["mrr_" + value] = print_scores(field + "=" + value, group)[0]
@@ -121,4 +134,4 @@ if __name__ == "__main__":
     model = load_model()
     index, ids = load_index()
     rows = rank_queries(load_queries(), lambda query: search(query, model, index, ids, k=len(ids)))
-    save_run(run_name, rows, MODEL_NAME, QUERY_INSTRUCTION, notes)
+    save_run(run_name, rows, MODEL_NAME, QUERY_INSTRUCTION, len(ids), notes)

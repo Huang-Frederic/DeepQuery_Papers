@@ -3,7 +3,7 @@
 
 from math import comb
 
-from evaluate import load_queries, rank_queries, save_run
+from evaluate import load_queries, out_of_corpus_scores, rank_queries, save_run
 from plots import plot_all
 from retrieval.index import MODEL_NAME, QUERY_INSTRUCTION, load_index, load_model, search
 
@@ -25,7 +25,7 @@ if __name__ == "__main__":
     queries = load_queries()
 
     methods = {
-        "v1_baseline": {
+        "v2_abstract": {
             "label": "Dense (BGE)",
             "search": lambda query: search(query, model, index, ids, k=len(ids)),
             "model": MODEL_NAME,
@@ -33,11 +33,12 @@ if __name__ == "__main__":
         },
     }
 
-    results = {}
+    results, out_of_corpus = {}, {}
     for run_name, method in methods.items():
         print("\n" + run_name)
         rows = rank_queries(queries, method["search"])
-        save_run(run_name, rows, method["model"], method["instruction"], f"{len(ids)} papers")
+        save_run(run_name, rows, method["model"], method["instruction"], len(ids))
         results[method["label"]] = rows
+        out_of_corpus[method["label"]] = out_of_corpus_scores(queries, method["search"])
 
-    plot_all(results, random_rank_probabilities(queries, len(ids)))
+    plot_all(results, random_rank_probabilities(queries, len(ids)), out_of_corpus)

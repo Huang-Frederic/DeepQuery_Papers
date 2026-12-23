@@ -164,9 +164,29 @@ def plot_ranks(results):
     save(fig, "rank_by_query")
 
 
-def plot_all(results, random_probabilities):
+def plot_scores(results, out_of_corpus):
+    fig, axes = plt.subplots(len(results), 1, figsize=(7.5, 1 + 1.6 * len(results)), squeeze=False)
+    for ax, color, (label, rows) in zip(axes[:, 0], COLORS, results.items()):
+        groups = [
+            ("Right paper first", [row["top1_score"] for row in rows if row["rank"] == 1]),
+            ("Wrong paper first", [row["top1_score"] for row in rows if row["rank"] > 1]),
+            ("Out of corpus", out_of_corpus[label]),
+        ]
+        for y, (_, scores) in enumerate(groups):
+            ax.scatter(scores, [y] * len(scores), s=60, color=color, alpha=0.6, edgecolor="white")
+        ax.set_yticks(range(3), [f"{name} (n={len(scores)})" for name, scores in groups])
+        ax.set_ylim(2.5, -0.5)
+        ax.grid(axis="x")
+        ax.set_xlabel(f"score of the first paper, {label}")
+    title(axes[0, 0], "Can a threshold say \"I don't know\"?", "one dot per query")
+    fig.tight_layout()
+    save(fig, "top_score")
+
+
+def plot_all(results, random_probabilities, out_of_corpus):
     plot_mrr(results, random_probabilities)
     plot_hit_at_k(results, random_probabilities)
     plot_difficulty(results)
     plot_ranks(results)
+    plot_scores(results, out_of_corpus)
     print("\ncharts saved in", FIGURES_DIR)
