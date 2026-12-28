@@ -106,7 +106,7 @@ def save_run(run_name, rows, model_name, instruction, papers, notes=""):
     print(f"recall@3={run['recall3']:.2f}")
     for field, value in GROUPS:
         group = [row for row in rows if row[field] == value]
-        run["mrr_" + value] = print_scores(field + "=" + value, group)[0]
+        run["mrr_" + value] = print_scores(field + "=" + value, group)[0] if group else ""
 
     os.makedirs(DETAILS_DIR, exist_ok=True)
     with open(DETAILS_DIR + "/" + run_name + ".csv", "w", newline="", encoding="utf-8") as f:
