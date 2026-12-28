@@ -610,3 +610,12 @@ Failures on the way:
 - In the mix the two models fail on different questions: Qwen3 is better on q08, q13, q30, q55, q58, q67 and q82, BGE on q01, q40 and q80.
 - BGE is kept: no proven gain, and Qwen3 is about 5 times slower to embed the corpus.
 - The system is now frozen: BGE 3 best chunks 0.7, BM25 0.1, keywords 0.1, citations 0.1, threshold 0.8.
+
+## 2026-12-28 - Labels of the final questions, before the measure
+
+- The 35 questions kept aside were checked against the 816 new papers, like the `dev` ones: the first 4 new papers of 6 methods for each question, in random order, without the method and without any score. 453 candidates.
+- Added: q62 + 1904.11473 (symptoms and procedures taken out of clinical notes with a recurrent network).
+- Removed: q95 (mixture of experts), no longer out of the corpus. 2001.01871 and 2202.05317 explain it in part.
+- Not added, in doubt: 2403.14946 for q75, a study of LoRA more than a way to use it.
+- Left: 34 questions, 30 with an expected paper and 4 out of the corpus.
+- Nothing was measured on these questions before this entry. The system is the one of step 16, and it will not change after the measure.
