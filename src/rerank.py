@@ -4,7 +4,7 @@
 from sentence_transformers import CrossEncoder
 
 from chunks import text_to_embed
-from retrieval.index import DEVICE
+from retrieval.index import DEVICE, nearest
 
 RERANKER_NAME = "cross-encoder/ms-marco-MiniLM-L6-v2"
 DEPTH = 10
@@ -23,7 +23,7 @@ def load_reranker():
 def read_papers(query, paper_ids, reranker, model, index, chunks, papers):
     texts = {i: [papers[i]["title"] + ". " + papers[i]["abstract"]] for i in paper_ids}
     vector = model.encode([query], normalize_embeddings=True)
-    for position in index.search(vector, len(chunks))[1][0]:
+    for position in nearest(index, vector, len(chunks))[1][0]:
         chunk = chunks[position]
         found = texts.get(chunk["arxiv_id"])
         if found and chunk["section"] != "Abstract" and len(found) <= PASSAGES:

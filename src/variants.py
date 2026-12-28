@@ -7,6 +7,7 @@ from rank_bm25 import BM25Okapi
 
 from chunks import CHUNKS_NAME, load_chunk_index, search_chunks, search_vector, text_to_embed
 from keyword_search import best_text, build_tfidf, tokenize
+from retrieval.index import nearest
 
 HYDE_FILE = "eval/hyde.json"
 BM25_SETTINGS = [(0.9, 0.4), (0.9, 0.75), (1.5, 0.4), (1.5, 0.9), (2.5, 0.4), (2.5, 0.75)]  # default: 1.5, 0.75
@@ -78,7 +79,7 @@ def load_variants(papers, model):
     # same idea with vectors: the question moves towards its 3 first passages
     def dense_feedback(q):
         vector = encode(q["query"])
-        positions = index.search(vector, FEEDBACK_CHUNKS)[1][0]
+        positions = nearest(index, vector, FEEDBACK_CHUNKS)[1][0]
         passages = np.mean([index.reconstruct(int(i)) for i in positions], axis=0)
         return search_vector(normalized(vector + 0.5 * passages), index, chunks)
 

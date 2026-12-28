@@ -15,8 +15,6 @@ from sentence_transformers import SentenceTransformer
 
 import faiss
 
-faiss.omp_set_num_threads(1)  # above 10,000 vectors, several threads crash next to torch on macOS
-
 PAPERS_FILE = "data/raw/papers.jsonl"
 INDEX_DIR = "data/index"
 MODEL_NAME = "BAAI/bge-base-en-v1.5"
@@ -46,6 +44,13 @@ def load_model(name=MODEL_NAME):
     # single place where the model is built, so every script gets the same device
     # float32: some models are saved in bfloat16, 600 times slower on an M1 processor
     return SentenceTransformer(name, device=DEVICE, model_kwargs={"dtype": torch.float32})
+
+
+# above 10,000 vectors, faiss with several threads crashes next to torch on macOS
+# set before every search: it only counts for the current thread, and Streamlit changes thread all the time
+def nearest(index, vectors, k):
+    faiss.omp_set_num_threads(1)
+    return index.search(vectors, k)
 
 
 def load_papers():
@@ -86,7 +91,7 @@ def load_index():
 
 def search(query, model, index, ids, k=3):
     vector = model.encode([QUERY_INSTRUCTION + query], normalize_embeddings=True)
-    scores, positions = index.search(vector, k)
+    scores, positions = nearest(index, vector, k)
 
     results = []
     for score, pos in zip(scores[0], positions[0]):

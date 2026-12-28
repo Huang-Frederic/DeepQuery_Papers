@@ -9,7 +9,7 @@ import sys
 from bs4 import BeautifulSoup
 from pypdf import PdfReader
 
-from retrieval.index import INDEX_DIR, load_model, load_papers
+from retrieval.index import INDEX_DIR, load_model, load_papers, nearest
 
 import faiss
 
@@ -109,7 +109,7 @@ def search_chunks(query, model, index, chunks, top=1):
 
 
 def search_vector(vector, index, chunks, top=1):
-    scores, positions = index.search(vector, len(chunks))
+    scores, positions = nearest(index, vector, len(chunks))
     best = {}
     for score, position in zip(scores[0], positions[0]):
         found = best.setdefault(chunks[position]["arxiv_id"], [])
@@ -121,7 +121,7 @@ def search_vector(vector, index, chunks, top=1):
 
 def best_passages(query, model, index, chunks, paper_id, k):
     vector = model.encode([query], normalize_embeddings=True)
-    scores, positions = index.search(vector, len(chunks))
+    scores, positions = nearest(index, vector, len(chunks))
     ranked = [chunks[position] for position in positions[0]]
     return [chunk for chunk in ranked if chunk["arxiv_id"] == paper_id and chunk["section"] != "Abstract"][:k]
 
