@@ -1,8 +1,10 @@
 # full text cut in chunks, one vector per chunk, a paper gets the score of its best chunk
 # run from root, after fetch_fulltext.py: python src/chunks.py
+# another size, to compare: python src/chunks.py <words> <overlap>
 
 import json
 import os
+import sys
 
 from bs4 import BeautifulSoup
 from pypdf import PdfReader
@@ -13,8 +15,7 @@ import faiss
 
 HTML_DIR = "data/raw/html"
 PDF_DIR = "data/raw/pdf"
-CHUNKS_FILE = INDEX_DIR + "/chunks.jsonl"
-CHUNKS_INDEX = INDEX_DIR + "/chunks.faiss"
+CHUNKS_NAME = INDEX_DIR + "/chunks"
 CHUNK_WORDS = 250
 OVERLAP_WORDS = 50
 MIN_WORDS = 20
@@ -49,13 +50,13 @@ def read_pdf(path):
     return [("Full text", text.split())]
 
 
-def split_words(words):
-    step = CHUNK_WORDS - OVERLAP_WORDS
-    last_start = max(len(words) - OVERLAP_WORDS, 1)
-    return [" ".join(words[start:start + CHUNK_WORDS]) for start in range(0, last_start, step)]
+def split_words(words, size, overlap):
+    step = size - overlap
+    last_start = max(len(words) - overlap, 1)
+    return [" ".join(words[start:start + size]) for start in range(0, last_start, step)]
 
 
-def chunk_paper(paper):
+def chunk_paper(paper, size=CHUNK_WORDS, overlap=OVERLAP_WORDS):
     chunks = [{"arxiv_id": paper["arxiv_id"], "section": "Abstract", "text": paper["abstract"]}]
     html_path = f"{HTML_DIR}/{paper['arxiv_id']}.html"
     pdf_path = f"{PDF_DIR}/{paper['arxiv_id']}.pdf"
@@ -67,7 +68,7 @@ def chunk_paper(paper):
         return chunks
     for name, words in sections:
         if len(words) >= MIN_WORDS:
-            for text in split_words(words):
+            for text in split_words(words, size, overlap):
                 chunks.append({"arxiv_id": paper["arxiv_id"], "section": name, "text": text})
     return chunks
 
@@ -78,10 +79,10 @@ def text_to_embed(chunk, title):
     return title + ". " + chunk["section"] + ". " + chunk["text"]
 
 
-def build_chunk_index():
+def build_chunk_index(size=CHUNK_WORDS, overlap=OVERLAP_WORDS, name=CHUNKS_NAME):
     papers = load_papers()
     titles = {paper["arxiv_id"]: paper["title"] for paper in papers}
-    chunks = [chunk for paper in papers for chunk in chunk_paper(paper)]
+    chunks = [chunk for paper in papers for chunk in chunk_paper(paper, size, overlap)]
     texts = [text_to_embed(chunk, titles[chunk["arxiv_id"]]) for chunk in chunks]
 
     vectors = load_model().encode(texts, normalize_embeddings=True, show_progress_bar=True)
@@ -89,22 +90,25 @@ def build_chunk_index():
     index.add(vectors)
 
     os.makedirs(INDEX_DIR, exist_ok=True)
-    faiss.write_index(index, CHUNKS_INDEX)
-    with open(CHUNKS_FILE, "w", encoding="utf-8") as f:
+    faiss.write_index(index, name + ".faiss")
+    with open(name + ".jsonl", "w", encoding="utf-8") as f:
         for chunk in chunks:
             f.write(json.dumps(chunk, ensure_ascii=False) + "\n")
     print(len(chunks), "chunks indexed from", len(papers), "papers")
 
 
-def load_chunk_index():
-    with open(CHUNKS_FILE, encoding="utf-8") as f:
+def load_chunk_index(name=CHUNKS_NAME):
+    with open(name + ".jsonl", encoding="utf-8") as f:
         chunks = [json.loads(line) for line in f]
-    return faiss.read_index(CHUNKS_INDEX), chunks
+    return faiss.read_index(name + ".faiss"), chunks
 
 
 # score of a paper = mean of its best chunks
 def search_chunks(query, model, index, chunks, top=1):
-    vector = model.encode([query], normalize_embeddings=True)
+    return search_vector(model.encode([query], normalize_embeddings=True), index, chunks, top)
+
+
+def search_vector(vector, index, chunks, top=1):
     scores, positions = index.search(vector, len(chunks))
     best = {}
     for score, position in zip(scores[0], positions[0]):
@@ -123,4 +127,8 @@ def best_passages(query, model, index, chunks, paper_id, k):
 
 
 if __name__ == "__main__":
-    build_chunk_index()
+    if len(sys.argv) == 3:
+        size, overlap = int(sys.argv[1]), int(sys.argv[2])
+        build_chunk_index(size, overlap, f"{CHUNKS_NAME}_{size}")
+    else:
+        build_chunk_index()

@@ -429,3 +429,35 @@ Paired bootstrap, mean of the 3 texts, 10 papers:
 - Not kept. It stays in the code for the interface. A larger reranker (`BAAI/bge-reranker-base`, 1.1 GB) was not tested.
 
 Failure on the way: the first scores were 65% NaN, then the script crashed with a bus error. The file is intact (same sha256 as on Hugging Face), but its weights are not aligned in memory, and torch 2.15 reads them wrong on this Mac. `load_reranker` copies them, then the scores of the model card come back (8.607 and -4.320). BGE checked too: no weight badly aligned, same vectors as the index.
+
+## 2026-12-28 - Other methods of the course (runs v12), none kept
+
+- The slides of the course name methods that were not tested yet: HyDE, PageRank, publication date, query expansion, pairs of words, field weights, BM25 settings, other chunk sizes.
+- `src/variants.py` has one function per method, `src/tune_variants.py` measures each one alone, then in the hybrid search, instead of the method it is close to or added to the 5 others. Same 20 x 5 folds and same limits as `tune_hybrid.py`.
+- HyDE: `src/data/make_hyde.py` asks qwen2.5:7b (temperature 0) for a fake abstract that answers the question, and the search uses it. The passages are in `eval/hyde.json`, only for the `dev` queries.
+- Details in `reports/details/test_set_v1/variants.csv`, two runs give the same numbers.
+
+MRR, 57 queries. BGE alone is at 0.854, BM25 full text at 0.770, the current hybrid at 0.946 in validation:
+
+| method | alone | in the hybrid, training | in the hybrid, validation | change | 95% interval |
+|---|---|---|---|---|---|
+| BM25 + HyDE passage | 0.822 | 0.970 | 0.952 | +0.007 | -0.018 to 0.033 |
+| HyDE instead of BGE | 0.869 | 0.960 | 0.945 | -0.000 | -0.029 to 0.034 |
+| mean of HyDE and question, instead of BGE | 0.883 | 0.955 | 0.935 | -0.011 | -0.024 to -0.001 |
+| chunks of 350 words, instead of 250 | 0.838 | 0.958 | 0.942 | -0.004 | -0.009 to -0.001 |
+| chunks of 120 words, instead of 250 | 0.864 | 0.948 | 0.919 | -0.026 | -0.056 to -0.005 |
+| BM25, title counted 3 times | 0.747 | 0.958 | 0.942 | -0.004 | -0.025 to 0.015 |
+| BM25, k1 and b tuned (6 settings + default) | 0.743 to 0.783 | 0.964 | 0.941 | -0.005 | -0.013 to 0.001 |
+| publication date added | 0.066 | 0.962 | 0.934 | -0.012 | -0.030 to 0.001 |
+| question moved to its 3 first passages (BGE) | 0.865 | 0.953 | 0.928 | -0.018 | -0.042 to -0.002 |
+| BM25 with pairs of words | 0.739 | 0.955 | 0.927 | -0.019 | -0.038 to -0.004 |
+| PageRank instead of the citations | 0.064 | 0.950 | 0.927 | -0.019 | -0.044 to 0.002 |
+| BM25 + words of its 3 first passages | 0.738 | 0.947 | 0.922 | -0.024 | -0.051 to -0.003 |
+
+- Nothing is kept. The best one (BM25 + HyDE passage) is the best of 21 tries, and its interval contains 0.
+- HyDE alone finds the 7 acronym queries first (MRR 0.79 to 1.00), but mixes up close papers more often (confusable 0.84 to 0.76). In the hybrid both effects cancel out: q55 goes from rank 4 to 1, q08 (DQN) from 8 to 5, but q14 from 1 to 3. It also needs a call to the LLM for every question.
+- PageRank follows the links of fictive references, so it adds noise to the order that comes from OpenAlex.
+- Chunk size changes little. The mean of the 3 best chunks helps with every size (0.887 with 120 and 350 words, 0.900 with 250).
+- Not tested: synonyms from a dictionary, typo tolerance, semantic chunking, small to big (it changes what the LLM reads, not the search), questions generated for each chunk (too long with the local LLM). HNSW and IVF only make the search faster, which takes about 1 ms here.
+
+Failure on the way: the search crashed with the index of 120-word chunks. Above 10,000 vectors faiss uses several threads, and its OpenMP library conflicts with the one of torch. `src/retrieval/index.py` now keeps faiss on one thread. The earlier indexes are smaller, and the scores of the current hybrid are the same as before.

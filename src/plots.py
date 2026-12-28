@@ -292,3 +292,44 @@ def plot_rerank(shares, curves):
     title(ax, "Does the reranker help?", "MRR on the tuning queries (optimistic), it reads the 10 first papers of the hybrid search")
     fig.tight_layout()
     save(fig, "rerank")
+
+
+VARIANT_LABELS = {
+    "v12_pagerank_replaces": "PageRank instead of the citations",
+    "v12_date_added": "publication date added",
+    "v12_bm25_bigrams_replaces": "BM25 with pairs of words",
+    "v12_bm25_title_replaces": "BM25, title counts 3 times",
+    "v12_bm25_feedback_replaces": "BM25, words of the first results added",
+    "v12_bm25_hyde_replaces": "BM25, HyDE passage added",
+    "v12_bm25_tuned_replaces": "BM25, settings tuned",
+    "v12_dense_hyde": "HyDE",
+    "v12_dense_hyde_mean": "HyDE + question",
+    "v12_dense_feedback": "question moved to the first results",
+    "v12_dense_120": "chunks of 120 words",
+    "v12_dense_120_top3": "chunks of 120 words, 3 best",
+    "v12_dense_350": "chunks of 350 words",
+    "v12_dense_350_top3": "chunks of 350 words, 3 best",
+}
+
+
+def variant_label(run):
+    if run in VARIANT_LABELS:
+        return VARIANT_LABELS[run]
+    name, _, use = run.rpartition("_")
+    return VARIANT_LABELS[name] + (" (added)" if use == "added" else " (instead of BGE)")
+
+
+def plot_variants(summary):
+    rows = sorted(summary, key=lambda row: row["change"])
+    fig, ax = plt.subplots(figsize=(10, 8))
+    for y, row in enumerate(rows):
+        ax.plot([row["low"], row["high"]], [y, y], color=AXIS, linewidth=3, zorder=2)
+        ax.plot(row["change"], y, marker="o", color=COLORS[0], markersize=8, markeredgecolor="white", zorder=3)
+        ax.text(0.047, y, f"{row['validation_mrr']:.3f}", va="center", ha="right", fontsize=10)
+    ax.axvline(0, color=INK, linewidth=1, zorder=1)
+    ax.set_yticks(range(len(rows)), [variant_label(row["run"]) for row in rows])
+    ax.set_xlim(-0.06, 0.048)
+    ax.set_xlabel("change of the validation MRR, with its 95% interval")
+    title(ax, "No other method improves the hybrid search", "57 tuning questions, validation MRR on the right, 0.946 for the current system")
+    fig.tight_layout()
+    save(fig, "variants")

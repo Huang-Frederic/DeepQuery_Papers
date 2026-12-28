@@ -165,3 +165,26 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 - **Kept in the code** but switched off, to compare it in the interface.
 
 ![Reranker](figures/test_set_v1/rerank.png)
+
+## Step 12 - The other methods of the course, none kept
+
+- **Change**: 12 methods named in the course and not tested yet, each one alone, then in the hybrid search (21 mixes).
+- **Why**: to know whether the system can still get better with a known method, and to be able to say that it was checked.
+
+| Method | Alone | Training MRR | Validation MRR |
+|---|---|---|---|
+| Hybrid + LSA, current system | | 0.960 | 0.946 |
+| BM25 with a HyDE passage added | 0.822 | 0.970 | 0.952 |
+| HyDE instead of BGE | 0.869 | 0.960 | 0.945 |
+| Chunks of 350 words instead of 250 | 0.838 | 0.958 | 0.942 |
+| BM25 settings tuned | 0.743 to 0.783 | 0.964 | 0.941 |
+| Publication date added | 0.066 | 0.962 | 0.934 |
+| PageRank instead of the citations | 0.064 | 0.950 | 0.927 |
+| Chunks of 120 words instead of 250 | 0.864 | 0.948 | 0.919 |
+
+- **Result**: no proven gain. The best one is at +0.007, 95% interval -0.018 to 0.033, and it is the best of 21 tries.
+- **HyDE**: the LLM writes a fake answer, and the search uses it instead of the question. Alone, it finds all the questions on acronyms (0.79 to 1.00) but mixes up close papers more often (0.84 to 0.76).
+- **Learned**: once several methods are mixed, a new one has little left to correct. 53 questions out of 57 already have the right paper first.
+- **Learned**: above 10,000 chunks the search crashed, because of a conflict between faiss and torch. Fixed before adding more papers.
+
+![Other methods](figures/test_set_v1/variants.png)

@@ -1,0 +1,23 @@
+run,validation_queries,train_mrr,validation_mrr,lowest_split,highest_split,change,low,high,weights
+v10_plus_lsa,57,0.96,0.946,0.933,0.955,0.0,0.0,0.0,dense=0.40 bm25=0.10 keywords=0.10 citations=0.20 lsa=0.20
+v12_pagerank_replaces,57,0.95,0.927,0.909,0.944,-0.019,-0.044,0.002,dense=0.70 bm25=0.10 keywords=0.10 pagerank=0.10
+v12_date_added,57,0.962,0.934,0.921,0.951,-0.012,-0.03,0.001,dense=0.40 bm25=0.10 keywords=0.10 citations=0.20 lsa=0.20
+v12_bm25_bigrams_replaces,57,0.955,0.927,0.906,0.947,-0.019,-0.038,-0.004,dense=0.60 keywords=0.10 citations=0.10 lsa=0.10 bm25_bigrams=0.10
+v12_bm25_title_replaces,57,0.958,0.942,0.926,0.947,-0.004,-0.025,0.015,dense=0.50 keywords=0.10 citations=0.10 lsa=0.20 bm25_title=0.10
+v12_bm25_feedback_replaces,57,0.947,0.922,0.899,0.937,-0.024,-0.051,-0.003,dense=0.60 keywords=0.10 citations=0.20 bm25_feedback=0.10
+v12_bm25_hyde_replaces,57,0.97,0.952,0.937,0.966,0.007,-0.018,0.033,dense=0.40 keywords=0.10 citations=0.20 lsa=0.20 bm25_hyde=0.10
+v12_bm25_tuned_replaces,57,0.964,0.941,0.928,0.951,-0.005,-0.013,0.001,dense=0.50 keywords=0.10 citations=0.10 lsa=0.20 bm25_0.9_0.4=0.05 bm25_1.5_0.4=0.05
+v12_dense_hyde_replaces,57,0.96,0.945,0.935,0.953,-0.0,-0.029,0.034,bm25=0.10 keywords=0.10 citations=0.10 lsa=0.10 dense_hyde=0.60
+v12_dense_hyde_added,57,0.958,0.937,0.925,0.944,-0.009,-0.024,0.002,dense=0.25 bm25=0.10 keywords=0.10 citations=0.15 lsa=0.15 dense_hyde=0.25
+v12_dense_hyde_mean_replaces,57,0.955,0.935,0.915,0.953,-0.011,-0.024,-0.001,bm25=0.10 keywords=0.10 citations=0.20 lsa=0.20 dense_hyde_mean=0.40
+v12_dense_hyde_mean_added,57,0.961,0.943,0.929,0.951,-0.002,-0.006,0.0,dense=0.40 bm25=0.10 keywords=0.10 citations=0.20 lsa=0.20
+v12_dense_feedback_replaces,57,0.953,0.928,0.92,0.939,-0.018,-0.042,-0.002,bm25=0.10 keywords=0.10 citations=0.20 lsa=0.20 dense_feedback=0.40
+v12_dense_feedback_added,57,0.964,0.942,0.927,0.951,-0.003,-0.01,0.002,dense=0.40 bm25=0.10 keywords=0.10 citations=0.10 lsa=0.20 dense_feedback=0.10
+v12_dense_120_replaces,57,0.948,0.919,0.896,0.933,-0.026,-0.056,-0.005,bm25=0.10 keywords=0.10 citations=0.20 lsa=0.20 dense_120=0.40
+v12_dense_120_added,57,0.96,0.942,0.931,0.956,-0.003,-0.008,-0.0,dense=0.40 bm25=0.10 keywords=0.10 citations=0.20 lsa=0.20
+v12_dense_120_top3_replaces,57,0.958,0.937,0.924,0.949,-0.009,-0.03,0.007,bm25=0.10 keywords=0.10 citations=0.20 lsa=0.20 dense_120_top3=0.40
+v12_dense_120_top3_added,57,0.961,0.943,0.929,0.952,-0.002,-0.007,0.001,dense=0.40 bm25=0.10 keywords=0.10 citations=0.20 lsa=0.20
+v12_dense_350_replaces,57,0.958,0.942,0.92,0.95,-0.004,-0.009,-0.001,bm25=0.10 keywords=0.10 citations=0.10 lsa=0.20 dense_350=0.50
+v12_dense_350_added,57,0.96,0.944,0.929,0.951,-0.002,-0.006,0.0,dense=0.40 bm25=0.10 keywords=0.10 citations=0.20 lsa=0.20
+v12_dense_350_top3_replaces,57,0.958,0.943,0.922,0.958,-0.003,-0.011,0.005,bm25=0.10 keywords=0.10 citations=0.20 lsa=0.20 dense_350_top3=0.40
+v12_dense_350_top3_added,57,0.961,0.942,0.929,0.953,-0.004,-0.009,0.001,dense=0.40 bm25=0.10 keywords=0.10 citations=0.20 lsa=0.20

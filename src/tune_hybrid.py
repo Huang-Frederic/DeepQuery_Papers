@@ -25,14 +25,14 @@ GROUPS = {"test_set_v0": "Old queries", "random_paper": "New, random papers", "f
 
 
 # every way to share 10 steps of 0.1 between the factors
-def weight_grid(names, limits={}):
+def weight_grid(names, limits={}, columns=FACTORS):
     steps = round(1 / STEP)
     grid = []
     for bars in combinations(range(steps + len(names) - 1), len(names) - 1):
         edges = [-1, *bars, steps + len(names) - 1]
         weights = {name: (edges[i + 1] - edges[i] - 1) / steps for i, name in enumerate(names)}
         if all(low <= weights[name] <= high for name, (low, high) in limits.items() if name in names):
-            grid.append([weights.get(name, 0) for name in FACTORS])
+            grid.append([weights.get(name, 0) for name in columns])
     return np.array(grid)
 
 

@@ -22,6 +22,8 @@ NEW_STEPS = OLD_STEPS[1:] + [
     ("v10_plus_lsa", "9. LSA added"),
     ("v11_rerank_only_mean_10", "10. Reranker alone"),
     ("v11_rerank_mean_10", "10. Reranker mixed in"),
+    ("v12_dense_hyde", "12. HyDE alone"),
+    ("v12_dense_hyde_replaces", "12. HyDE instead of BGE"),
 ]
 
 
@@ -58,10 +60,11 @@ def plot_steps(ax, steps, test_set, tuning_files):
 
 
 if __name__ == "__main__":
-    fig, (left, right) = plt.subplots(1, 2, figsize=(15, 4.8))
+    fig, (left, right) = plt.subplots(1, 2, figsize=(15, 5.4))
     plot_steps(left, OLD_STEPS, "v0", ["reports/details/tuning.csv"])
     title(left, "First test set, 27 questions", "MRR; step 1 is easier, it searches 20 papers instead of 212")
-    plot_steps(right, NEW_STEPS, "v1", ["reports/details/test_set_v1/tuning.csv", "reports/details/test_set_v1/rerank.csv"])
+    tuning_files = [f"reports/details/test_set_v1/{name}.csv" for name in ("tuning", "rerank", "variants")]
+    plot_steps(right, NEW_STEPS, "v1", tuning_files)
     title(right, "New test set, 57 tuning questions", "MRR; the same methods measured again, then the new steps")
     fig.tight_layout()
     save(fig, "timeline", FIGURES_DIR)
