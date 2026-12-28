@@ -495,3 +495,16 @@ In the hybrid search, 0.960 in training and 0.946 in validation for the current 
 - mpnet brings nothing. A quarter of the chunks are longer than what it can read (384 tokens).
 
 Failure on the way: Qwen3 needed more than 5 minutes for 64 chunks. Its weights are saved in bfloat16, and an M1 processor multiplies matrices 600 times slower in this format. `load_model` now always uses float32: 2.6 chunks per second, and the example scores of the model card come back exactly.
+
+## 2026-12-28 - Interface
+
+- `src/app.py` and `src/interface/`, with Streamlit. The pages call the same functions as the scripts, no copy of the search code.
+- A first version showed every setting at once and was too heavy. The second one has a simple page by default, and an expert mode with the 7 methods, their weights, the reranker, the threshold and the details of the scores.
+- Ask a question: the answer is written word by word, the papers found light up on the map of the corpus. Two papers that are too close on the map are moved apart a little, so that their numbers can be read.
+- Project history: reads `reports/timeline.md` and `reports/runs.csv`, one step at a time with its scores and charts. Nothing to update by hand.
+- Compare the methods, Popularity: the metrics of the current settings computed live, 38 experiments, question by question.
+- Only the tuning questions are shown, the `final` ones stay hidden.
+- The default settings give a MRR of 0.959, same value as `tune_hybrid.py` on the same questions.
+- `src/rag.py` is cut in smaller functions so that the interface can show the papers before the answer.
+- Tested with odd questions, an empty question, the local model stopped, an invented citation, every method off, and every step of the history. One bug found and fixed: with every method off, the switch of the expert mode disappeared.
+- The server only listens on this computer (`.streamlit/config.toml`), by default Streamlit opens it to the whole network. Its usage statistics are off.

@@ -1,0 +1,17 @@
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[server]
+address = "localhost"
+fileWatcherType = "none"
+
+[theme]
+base = "light"
+font = "Avenir Next, Avenir, Segoe UI, sans-serif"
+primaryColor = "#257de0"
+textColor = "#191919"
+secondaryBackgroundColor = "#eef3f9"
+headingFontWeights = [700, 600, 600]

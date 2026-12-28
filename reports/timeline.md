@@ -32,6 +32,9 @@ From step 7, everything is measured on the 57 tuning questions of the new test s
 | 9 | Hybrid, LSA added | 0.946 | 0.93 | 0.96 |
 | 10 | Reranker alone, not kept | 0.839 | 0.74 | 0.95 |
 | 10 | Reranker mixed in, not kept | 0.945 | 0.93 | 0.96 |
+| 12 | HyDE instead of BGE, not kept | 0.945 | 0.91 | 0.98 |
+| 13 | Qwen3 alone, not kept | 0.950 | 0.91 | 1.00 |
+| 13 | Qwen3 instead of BGE, not kept | 0.954 | 0.91 | 0.98 |
 
 The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from the first split.
 
@@ -166,6 +169,15 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 
 ![Reranker](figures/test_set_v1/rerank.png)
 
+- **Commit**: `78821cb`.
+
+## Step 11 - Interface
+
+- **Change**: a Streamlit interface (`streamlit run src/app.py`). A question, the answer written from the papers, and the papers found on the map of the corpus.
+- **Expert mode**: every method of the project can be switched on or off, with its weight. It shows what each method brings to the score of a paper. The default is the best cross-validated setting.
+- **Other pages**: this timeline step by step, every experiment compared question by question, the popularity of the papers.
+- **Numbers**: nothing new to measure, the interface gives the same scores as the scripts (MRR 0.959 for the final weights on the questions used to tune them, 0.946 in validation).
+
 ## Step 12 - The other methods of the course, none kept
 
 - **Change**: 12 methods named in the course and not tested yet, each one alone, then in the hybrid search (21 mixes).
@@ -189,6 +201,8 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 
 ![Other methods](figures/test_set_v1/variants.png)
 
+- **Commits**: `e79f80f`, `46d0659`.
+
 ## Step 13 - Other embedding models, BGE kept for now
 
 - **Change**: two other models turn the texts into vectors. mpnet, the one of the course, and Qwen3-Embedding-0.6B, more recent and 5 times larger than BGE.
@@ -209,3 +223,5 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 - **Kept**: BGE, 4 times faster. Qwen3 will be compared again with more papers.
 
 ![Embedding models](figures/test_set_v1/embedders.png)
+
+- **Commit**: `609300a`.

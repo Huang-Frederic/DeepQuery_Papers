@@ -53,12 +53,15 @@ python src/chunks.py            # full texts cut in chunks + FAISS index -> data
 python src/evaluate.py <run_name> ["notes"]  # MRR, hit@1, hit@3 -> reports/runs.csv
 python src/plot_corpus.py       # citation distribution and map of the papers
 python src/tune_hybrid.py       # weights of the hybrid search -> eval/hybrid_weights.json
+python src/tune_threshold.py    # threshold of the hybrid search, to copy in src/hybrid.py
+python src/tune_rerank.py       # is a reranker useful?
 python src/data/make_hyde.py    # HyDE passages written by the local model, about 5 minutes -> eval/hyde.json
 python src/chunks.py 120 25     # other chunk sizes to compare, also with 350 50, about 10 minutes each
 python src/tune_variants.py     # are the other methods of the course useful?
 python src/tune_embedders.py    # is another embedding model better than BGE? 1.6 GB to download, about 1 hour
 python src/benchmark.py         # every method on the test set + charts -> reports/figures/
-python src/rag.py "your question"  # top 3 papers + generated answer
+python src/rag.py "your question"  # up to 3 papers + generated answer
+streamlit run src/app.py        # interface: ask a question, project history, compare the methods, popularity
 python src/check_answers.py     # answers to the test set + citation checks, about 10 minutes
 ```
 
