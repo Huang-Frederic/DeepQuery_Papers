@@ -6,10 +6,11 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from evaluate import DETAILS_DIR, RUNS_FILE, hit_at, mean_reciprocal_rank, rank_queries
+from evaluate import RUNS_FILE, hit_at, mean_reciprocal_rank, rank_queries
 from hybrid import combine, load_weights
 from interface.common import get_papers, get_questions, header, is_best, score_test_set, search, settings
-from plots import COLORS, DIFFICULTIES, FIGURES_DIR, INK, MAX_K, RANK_COLORS, RESULTS_DIR
+from plots import COLORS, DIFFICULTIES, FIGURES_DIR, INK, MAX_K, RANK_COLORS
+from timeline import V1_FILES, V2_FILES
 
 RUNS = {
     "v2_abstract": "BGE, abstract",
@@ -31,11 +32,12 @@ RUNS = {
     "v10_top3_instead": "Hybrid, BGE with 3 passages",
     "v10_plus_dense_top3": "Hybrid + BGE 3 passages",
     "v10_plus_tfidf": "Hybrid + TF-IDF",
-    "v10_plus_lsa": "Hybrid + LSA (kept)",
+    "v10_plus_lsa": "Hybrid + LSA",
     "v10_all": "Hybrid + all the methods",
     "v10_equal_weights": "All the methods, equal weights",
     "v10_rrf": "Fusion of the ranks, 4 methods",
     "v10_rrf_all": "Fusion of the ranks, 7 methods",
+    "v16_same_weights": "Hybrid + LSA, weights of the 212 papers",
     "v11_rerank_only_mean_10": "Reranker alone",
     "v11_rerank_mean_10": "Hybrid + LSA + reranker",
     "v12_dense_hyde": "HyDE",
@@ -51,15 +53,16 @@ RUNS = {
     "v13_dense_qwen_top3": "Qwen3, 3 best passages",
     "v13_dense_qwen_top3_replaces": "Hybrid + LSA, Qwen3 replaces BGE",
 }
-DEFAULT_RUNS = ["v2_abstract", "v3_chunks", "v6_bm25_chunks", "v10_lsa", "v9_realistic_citations", "v10_plus_lsa"]
+DEFAULT_RUNS = ["v2_abstract", "v3_chunks", "v6_bm25_chunks", "v10_lsa", "v10_plus_lsa", "v10_top3_instead"]
 MINE = "Current settings"
+CORPORA = {"1028 papers": ("v2", V2_FILES, "v10_top3_instead"), "212 papers": ("v1", V1_FILES, "v10_plus_lsa")}
 
 
 @st.cache_data
-def load_runs():
+def load_runs(test_set, tuning_files):
     runs = pd.read_csv(RUNS_FILE)
-    runs = runs[runs["test_set"].str.contains("v1") & runs["run"].isin(RUNS)].drop_duplicates("run", keep="last")
-    folds = pd.concat([pd.read_csv(f"{DETAILS_DIR}/{name}.csv") for name in ("tuning", "rerank", "variants", "embedders")])
+    runs = runs[runs["test_set"].str.contains(test_set) & runs["run"].isin(RUNS)].drop_duplicates("run", keep="last")
+    folds = pd.concat([pd.read_csv(path) for path in tuning_files if os.path.exists(path)])
     folds["sum"] = folds["validation_mrr"] * folds["validation_queries"]
     groups = folds.groupby("run")
     runs["validation"] = runs["run"].map(groups["sum"].sum() / groups["validation_queries"].sum()).fillna(runs["mrr"])
@@ -69,8 +72,8 @@ def load_runs():
 
 
 @st.cache_data
-def load_details(run):
-    return pd.read_csv(f"{DETAILS_DIR}/{run}.csv", keep_default_na=False).to_dict("records")
+def load_details(run, test_set):
+    return pd.read_csv(f"reports/details/test_set_{test_set}/{run}.csv", keep_default_na=False).to_dict("records")
 
 
 def measure(search_fn):
@@ -108,18 +111,18 @@ def show_current():
     return mine
 
 
-def plot_runs(runs):
+def plot_runs(runs, kept):
     order = runs.sort_values("validation", ascending=False)["method"].tolist()
     base = alt.Chart(runs).encode(y=alt.Y("method:N", sort=order, title=None, axis=alt.Axis(labelLimit=260)))
     tooltip = ["method", alt.Tooltip("validation:Q", format=".3f"), alt.Tooltip("training:Q", format=".3f")]
     bars = base.mark_bar(size=14, cornerRadiusEnd=4).encode(
         x=alt.X("validation:Q", title="MRR", scale=alt.Scale(domain=[0, 1])),
-        color=alt.condition(alt.datum.run == "v10_plus_lsa", alt.value(COLORS[0]), alt.value("#9dbfe6")), tooltip=tooltip)
+        color=alt.condition(alt.datum.run == kept, alt.value(COLORS[0]), alt.value("#9dbfe6")), tooltip=tooltip)
     numbers = base.mark_text(align="right", dx=-6, color=INK).encode(x="validation:Q", text=alt.Text("validation:Q", format=".3f"))
     training = base.mark_point(shape="diamond", size=70, filled=True, color=COLORS[1], opacity=1).encode(x="training:Q", tooltip=tooltip)
     st.altair_chart((bars + numbers + training).properties(height=24 * len(runs) + 40), width="stretch")
     st.caption("Bar: validation MRR, mean of 20 cross-validations for the hybrids. Diamond: MRR on the training questions, "
-               "only for the methods with weights to tune. No method above the kept one is proven better.")
+               "only for the methods with weights to tune. Dark blue: the one kept. No method above it is proven better.")
 
 
 def show_table(runs):
@@ -171,40 +174,55 @@ def show_heatmap(rows_by_method):
                "The other hybrids come from the cross-validation, so their ranks can differ.")
 
 
-FIGURES = {
-    "Timeline": [(f"{FIGURES_DIR}/timeline.png", "The project step by step.")],
-    "Weights": [(f"{RESULTS_DIR}/hybrid_weights.png", "First hybrid, without citations: MRR of every mix of weights."),
-                (f"{RESULTS_DIR}/threshold.png", "Choice of the threshold.")],
-    "Correlations": [(f"{RESULTS_DIR}/correlations.png", "Two methods that fail on different questions are worth mixing.")],
-    "Reranker": [(f"{RESULTS_DIR}/rerank.png", "The more the reranker counts, the lower the score.")],
-    "Other methods": [(f"{RESULTS_DIR}/variants.png", "The other methods of the course, in the hybrid search."),
-                      (f"{RESULTS_DIR}/embedders.png", "Other embedding models, in the hybrid search.")],
-    "First scores": [(f"{RESULTS_DIR}/top_score.png", "Why one threshold on the first score cannot detect the questions out of the corpus.")],
-}
+def list_figures(folder):
+    return {
+        "Timeline": [(f"{FIGURES_DIR}/timeline.png", "The project step by step.")],
+        "Weights": [(f"{folder}/hybrid_weights.png", "First hybrid, without citations: MRR of every mix of weights."),
+                    (f"{folder}/threshold.png", "Choice of the threshold.")],
+        "Correlations": [(f"{folder}/correlations.png", "Two methods that fail on different questions are worth mixing.")],
+        "Reranker": [(f"{folder}/rerank.png", "The more the reranker counts, the lower the score.")],
+        "Other methods": [(f"{folder}/variants.png", "The other methods of the course, in the hybrid search."),
+                          (f"{folder}/embedders.png", "Other embedding models, in the hybrid search.")],
+        "First scores": [(f"{folder}/top_score.png", "Why one threshold on the first score cannot detect the questions out of the corpus.")],
+    }
+
+
+def show_figures(folder):
+    figures = {name: [(path, text) for path, text in images if os.path.exists(path)]
+               for name, images in list_figures(folder).items()}
+    figures = {name: images for name, images in figures.items() if images}
+    for tab, images in zip(st.tabs(list(figures)), figures.values()):
+        with tab:
+            for path, caption in images:
+                st.image(path, caption=caption)
+
 
 header("Compare the methods")
 mine = show_current()
-runs = load_runs()
 
 st.subheader("Every experiment")
+corpus = st.segmented_control("Corpus", list(CORPORA), default="1028 papers", required=True,
+                              help="The first experiments were made on 212 papers. The most useful ones were run again on 1028.")
+test_set, tuning_files, kept = CORPORA[corpus]
+runs = load_runs(test_set, tuning_files)
 chart, table = st.tabs(["Chart", "All the metrics"])
 with chart:
-    plot_runs(runs)
+    plot_runs(runs, kept)
 with table:
     show_table(runs)
 
 st.subheader("Question by question")
-chosen = st.multiselect("Methods to compare", list(RUNS), default=DEFAULT_RUNS, format_func=RUNS.get, max_selections=8)
-rows_by_method = {MINE: mine} | {RUNS[run]: load_details(run) for run in chosen}
-ranks, hits = st.tabs(["Rank of the expected paper", "hit@k"])
-with ranks:
-    show_heatmap(rows_by_method)
-with hits:
-    show_hits(rows_by_method)
+available = [run for run in RUNS if run in set(runs["run"])]
+chosen = st.multiselect("Methods to compare", available, default=[run for run in DEFAULT_RUNS if run in available],
+                        format_func=RUNS.get, max_selections=8)
+current = {MINE: mine} if test_set == "v2" else {}
+rows_by_method = current | {RUNS[run]: load_details(run, test_set) for run in chosen}
+if rows_by_method:
+    ranks, hits = st.tabs(["Rank of the expected paper", "hit@k"])
+    with ranks:
+        show_heatmap(rows_by_method)
+    with hits:
+        show_hits(rows_by_method)
 
 st.subheader("Charts of the report")
-for tab, images in zip(st.tabs(list(FIGURES)), FIGURES.values()):
-    with tab:
-        for path, caption in images:
-            if os.path.exists(path):
-                st.image(path, caption=caption)
+show_figures(f"{FIGURES_DIR}/test_set_{test_set}")

@@ -54,8 +54,8 @@ def draw_map(counts, found=(), names=NAMES, height=560):
     shapes = alt.Scale(domain=topics, range=[SHAPES[marker] for _, _, marker in TOPICS.values()])
     base = alt.Chart(points).encode(
         x=alt.X("x:Q", axis=None, scale=alt.Scale(zero=False)), y=alt.Y("y:Q", axis=None, scale=alt.Scale(zero=False)))
-    layers = [base.mark_point(filled=True, opacity=0.18 if found else 0.85, stroke="white", strokeWidth=1).encode(
-        size=alt.Size("citations:Q", scale=alt.Scale(range=[40, 900]), legend=None),
+    layers = [base.mark_point(filled=True, opacity=0.18 if found else 0.7, stroke="white", strokeWidth=0.5).encode(
+        size=alt.Size("citations:Q", scale=alt.Scale(range=[14, 420]), legend=None),
         color=alt.Color("topic:N", scale=colors, legend=alt.Legend(title=None, orient="top", columns=2, symbolSize=140, symbolOpacity=1)),
         shape=alt.Shape("topic:N", scale=shapes),
         order=alt.Order("citations:Q", sort="descending"),
@@ -66,7 +66,9 @@ def draw_map(counts, found=(), names=NAMES, height=560):
             color=alt.Color("topic:N", scale=colors), tooltip=["rank", "title", "citations", "topic", "arXiv"]))
         layers.append(lit.mark_text(color=INK, fontSize=15, fontWeight="bold").encode(text="rank:Q"))
     else:
-        style = {"fontWeight": "bold", "fontSize": 12, "color": INK}
-        layers.append(base.transform_filter("!datum.on_the_left").mark_text(align="left", dx=14, **style).encode(text="name:N"))
-        layers.append(base.transform_filter("datum.on_the_left").mark_text(align="right", dx=-14, **style).encode(text="name:N"))
+        style = {"fontWeight": "bold", "fontSize": 13}
+        named = base.transform_filter("datum.name != ''").encode(text="name:N")
+        for side, align, dx in ((named.transform_filter("!datum.on_the_left"), "left", 12), (named.transform_filter("datum.on_the_left"), "right", -12)):
+            layers.append(side.mark_text(align=align, dx=dx, color="white", stroke="white", strokeWidth=5, **style))
+            layers.append(side.mark_text(align=align, dx=dx, color=INK, **style))
     st.altair_chart(alt.layer(*layers).properties(height=height), width="stretch")

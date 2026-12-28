@@ -7,15 +7,15 @@ import pandas as pd
 import streamlit as st
 
 from plots import COLORS, INK, MUTED
-from timeline import NEW_STEPS, OLD_STEPS, read, tuned_scores
+from timeline import NEW_STEPS, OLD_STEPS, V1_FILES, V2_FILES, V2_STEPS, read, tuned_scores
 
 TIMELINE_FILE = "reports/timeline.md"
-FIRST_SET, NEW_SET = "27 first questions", "57 new questions"
+FIRST_SET, NEW_SET, MORE_PAPERS = "27 questions", "57 questions, 212 papers", "57 questions, 1028 papers"
 SOURCES = [
-    (FIRST_SET, "v0", OLD_STEPS, ["reports/details/tuning.csv"]),
-    (NEW_SET, "v1", NEW_STEPS, [f"reports/details/test_set_v1/{name}.csv" for name in ("tuning", "rerank", "variants", "embedders")]),
+    (FIRST_SET, "v0", OLD_STEPS, ["reports/details/tuning.csv"], ["v1_baseline", "v2_abstract", "v3_chunks", "v7_hybrid"]),
+    (NEW_SET, "v1", NEW_STEPS, V1_FILES, ["v2_abstract", "v3_chunks", "v7_hybrid", "v9_realistic_citations", "v10_limits", "v10_plus_lsa"]),
+    (MORE_PAPERS, "v2", V2_STEPS, V2_FILES, ["v16_same_weights", "v10_top3_instead"]),
 ]
-KEPT = ["v1_baseline", "v2_abstract", "v3_chunks", "v7_hybrid", "v9_realistic_citations", "v10_limits", "v10_plus_lsa"]
 
 
 # number, title and text of every step
@@ -29,7 +29,7 @@ def load_steps():
 @st.cache_data
 def load_points():
     points = []
-    for questions, test_set, steps, files in SOURCES:
+    for questions, test_set, steps, files, kept in SOURCES:
         runs = {row["run"]: float(row["mrr"]) for row in read("reports/runs.csv") if test_set in row["test_set"]}
         tuning = [row for path in files for row in read(path)]
         tuned = {row["run"] for row in tuning}
@@ -37,17 +37,17 @@ def load_points():
             step, name = label.split(". ", 1)
             validation, training = tuned_scores(tuning, run) if run in tuned else (runs[run], None)
             points.append({"step": int(step), "method": name, "questions": questions, "validation": validation,
-                           "training": training, "kept": "kept" if run in KEPT else "tested, not kept"})
+                           "training": training, "kept": "kept" if run in kept else "tested, not kept"})
     return pd.DataFrame(points)
 
 
 def plot_progress(points, step):
-    scale = alt.Scale(domain=[FIRST_SET, NEW_SET], range=[MUTED, COLORS[0]])
+    scale = alt.Scale(domain=[FIRST_SET, NEW_SET, MORE_PAPERS], range=[MUTED, COLORS[0], COLORS[1]])
     base = alt.Chart(points).encode(
         x=alt.X("step:Q", title="step", scale=alt.Scale(domain=[0.5, max(load_steps()) + 0.5]),
                 axis=alt.Axis(values=list(load_steps()), format="d", grid=False)),
         y=alt.Y("validation:Q", title="MRR", scale=alt.Scale(domain=[0.6, 1]), axis=alt.Axis(values=[0.6, 0.7, 0.8, 0.9, 1])),
-        color=alt.Color("questions:N", scale=scale, legend=alt.Legend(title=None, orient="top")),
+        color=alt.Color("questions:N", scale=scale, legend=alt.Legend(title=None, orient="top", labelLimit=300)),
         tooltip=["method", "questions", alt.Tooltip("validation:Q", format=".3f"), alt.Tooltip("training:Q", format=".3f"), "kept"])
     here = alt.Chart(pd.DataFrame({"start": [step - 0.4], "end": [step + 0.4]})).mark_rect(color="#e4eefb").encode(
         x="start:Q", x2="end:Q")
@@ -56,7 +56,7 @@ def plot_progress(points, step):
         fill=alt.condition("datum.kept == 'kept'", alt.Color("questions:N", scale=scale), alt.value("white")))
     st.altair_chart((here + line + marks).properties(height=280), width="stretch")
     st.caption("Full points: the system at this step. Empty points: methods tested and not kept. "
-               "The two lines cannot be compared, the questions are not the same.")
+               "The lines cannot be compared: the questions change after step 7, the corpus at step 16.")
 
 
 def show_scores(points):
@@ -64,7 +64,7 @@ def show_scores(points):
     for start in range(0, len(rows), 4):
         for column, row in zip(st.columns(4), rows[start:start + 4]):
             training = "" if pd.isna(row["training"]) else f", {row['training']:.3f} in training"
-            column.metric(row["method"], f"{row['validation']:.3f}", help=f"MRR on the {row['questions']}{training}")
+            column.metric(row["method"], f"{row['validation']:.3f}", help=f"MRR on {row['questions']}{training}")
             column.caption(row["questions"] + training)
 
 
