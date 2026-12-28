@@ -337,3 +337,19 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 - **Learned**: the cross-validation gave the right score. Tuning the weights again for 1028 papers was needed: the old ones lose 0.10.
 
 ![Final measure](figures/test_set_v2/final.png)
+
+## Step 19 - The answers of the final system
+
+- **Change**: none. All the questions go through the whole RAG with 1028 papers, search and answer.
+- **Why**: at step 15 the answers were checked on 212 papers only.
+
+| Check | Step 15, 212 papers | Tuning questions, 1028 papers | Final questions, 1028 papers |
+|---|---|---|---|
+| Questions answered, when the corpus has the paper | 52 / 57 | 56 / 57 | 27 / 30 |
+| Answers that cite an expected paper | 51 / 52 | 54 / 56 | 26 / 27 |
+| Questions out of the corpus refused | 8 / 8 | 8 / 8 | 4 / 4 |
+| Invented citations | 0 / 65 | 0 / 65 | 0 / 34 |
+
+- **Refused**: 3 final questions. For q75 the search did not give the right paper, so refusing is the good answer. For q35 and q59 the right paper was given, and the LLM did not see that it answers.
+- **Read by hand**: 12 of the final answers. 8 are right and complete. 4 miss a part of the question that is in the paper, for example q83 does not say that YOLO makes more localization errors.
+- **Learned**: a right citation does not make a complete answer. The search is now better than the 7B model that reads the papers.

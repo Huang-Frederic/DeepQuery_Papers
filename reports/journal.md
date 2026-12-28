@@ -635,3 +635,19 @@ Failures on the way:
 - Not first: q31 (rank 2), q69 (2), q36 (3), q52 (5), q75 (6).
 - q75 is a real failure: "keep one frozen base model and ship a tiny file of weights for each customer" is LoRA without any of its words. BM25 finds it at rank 4, BGE at rank 13.
 - The gain on BGE alone is smaller than on the tuning questions (+0.063 against +0.099) and not proven here.
+
+## 2026-12-28 - Answers of the final system, 1028 papers
+
+- `check_answers.py`, run `v18_answers` on the 65 `dev` questions and `final_answers` on the 34 final ones, same instructions as before, nothing changed between the two.
+
+| | dev | final |
+|---|---|---|
+| answered, with an expected paper in the corpus | 56 / 57 | 27 / 30 |
+| cite an expected paper | 54 / 56 | 26 / 27 |
+| out of corpus, refused | 8 / 8 | 4 / 4 |
+| invented citation | 0 / 65 | 0 / 34 |
+
+- `dev`: q38 refused with the right paper given. q08 (DQN) and q13 (SAC) answered from other papers, because the threshold and the limit of 3 papers left the expected one out.
+- `final`: q35 and q59 refused with the right paper given, q75 refused without it. q52 cites other papers on faces and says that they do not really answer.
+- 12 final answers read by hand (q32, q61, q68, q72, q73, q76, q77, q79, q81, q83, q86, q90): 8 right and complete. Incomplete: q72 (says that fine-tuning is needed, the paper only says that it helps in some cases, and nothing on mixing the layers), q73 (vague on where GPT-3 fails), q77 (says it does not know the chunk size and the vector database, both are in the paper), q83 (no word on localization errors).
+- Some good answers end with a useless "I don't know the details".

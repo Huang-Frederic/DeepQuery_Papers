@@ -29,6 +29,8 @@ Long term, the corpus should cover the main domains an AI engineer needs to know
 
 The cross-validation on the 57 other questions had given 0.888. There, the gain on BGE alone is proven (+0.099, 95% interval 0.033 to 0.167). On the 30 final questions it is smaller and not proven (+0.063, -0.030 to 0.165).
 
+The answers on these questions: 27 out of 30 answered, 26 of them cite an expected paper, no invented citation, and the 4 questions without an answer in the corpus are refused.
+
 A reranker, HyDE, other chunk sizes and larger embedding models were also tested, without any proven gain. More: [report](reports/report.md), [project step by step](reports/timeline.md), [journal](reports/journal.md).
 
 ## Setup

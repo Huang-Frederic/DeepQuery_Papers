@@ -132,16 +132,17 @@ Qwen3 is a bit better both times, but the gain is not proven (+0.012, interval -
 
 `src/rag.py` gives the abstract and the 2 best passages of each paper to a local LLM (qwen2.5:7b). The answer must cite the ids of the papers, or say "I don't know". The script then checks that every cited id was really given to the model.
 
-65 tuning questions, 212 papers:
+With 1028 papers:
 
-| Check | First instructions | Final instructions |
+| Check | Tuning questions | Final questions |
 |---|---|---|
-| Answers citing a paper that was not given | 0 / 65 | 0 / 65 |
-| Questions answered, when the corpus has the paper | 43 / 57 | 52 / 57 |
-| Answers that cite an expected paper | 42 / 43 | 51 / 52 |
-| Questions out of the corpus, refused | 7 / 8 | 8 / 8 |
+| Answers citing a paper that was not given | 0 / 65 | 0 / 34 |
+| Questions answered, when the corpus has the paper | 56 / 57 | 27 / 30 |
+| Answers that cite an expected paper | 54 / 56 | 26 / 27 |
+| Questions out of the corpus, refused | 8 / 8 | 4 / 4 |
 
-These are automatic checks, not a score of the quality of the answers: a right citation does not make a right answer.
+- **The instructions matter.** On 212 papers, the first ones gave 43 answers out of 57. Asking for a partial answer instead of a refusal gave 52.
+- **A right citation does not make a complete answer.** We read 12 final answers: 8 are right and complete, 4 miss a part of the question that is in the paper. For YOLO, the answer does not mention its localization errors.
 
 ## 10. The interface
 
