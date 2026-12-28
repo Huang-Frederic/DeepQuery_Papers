@@ -12,7 +12,7 @@ from matplotlib.colors import BoundaryNorm, LinearSegmentedColormap, ListedColor
 from evaluate import hit_at, mean_reciprocal_rank
 
 FIGURES_DIR = "reports/figures"
-RESULTS_DIR = FIGURES_DIR + "/test_set_v1"
+RESULTS_DIR = FIGURES_DIR + "/test_set_v2"
 COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#666666"]
 INK, MUTED, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 RANK_COLORS = ["#cce3fd", "#84b9f3", "#257de0", "#0e3d7e"]
@@ -323,8 +323,9 @@ def variant_label(run):
     return VARIANT_LABELS[name] + (" (added)" if use == "added" else " (instead of BGE)")
 
 
-def plot_variants(summary, name="variants", heading="No other method improves the hybrid search"):
-    rows = sorted(summary, key=lambda row: row["change"])
+def plot_variants(summary, name="variants", heading="Other methods in the hybrid search"):
+    base, *variants = summary
+    rows = sorted(variants, key=lambda row: row["change"])
     fig, ax = plt.subplots(figsize=(10, 1.7 + 0.3 * len(rows)))
     for y, row in enumerate(rows):
         ax.plot([row["low"], row["high"]], [y, y], color=AXIS, linewidth=3, zorder=2)
@@ -334,6 +335,6 @@ def plot_variants(summary, name="variants", heading="No other method improves th
     ax.set_yticks(range(len(rows)), [variant_label(row["run"]) for row in rows])
     ax.set_xlim(-0.06, 0.057)
     ax.set_xlabel("change of the validation MRR, with its 95% interval")
-    title(ax, heading, "57 tuning questions, validation MRR on the right, 0.946 for the current system")
+    title(ax, heading, f"57 tuning questions, validation MRR on the right, {base['validation_mrr']:.3f} for the current system")
     fig.tight_layout()
     save(fig, name)

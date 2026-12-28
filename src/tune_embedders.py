@@ -1,5 +1,5 @@
 # is another embedding model better than BGE? alone, then in the hybrid search, same folds as tune_variants.py
-# the first run embeds the chunks with each model, about one hour in total
+# the first run embeds the chunks, about 3 hours
 # run from root: python src/tune_embedders.py
 
 import gc
@@ -13,7 +13,7 @@ from retrieval.index import load_model, load_papers
 from tune_hybrid import FINAL, FINAL_NAMES
 from tune_variants import load_tuning_queries, measure, swap
 
-EMBEDDERS = {"mpnet": "sentence-transformers/all-mpnet-base-v2", "qwen": "Qwen/Qwen3-Embedding-0.6B"}
+EMBEDDERS = {"qwen": "Qwen/Qwen3-Embedding-0.6B"}  # mpnet was worse than BGE on 212 papers
 QUERY_PROMPTS = {"qwen": "Instruct: Given a question, find the AI research paper that answers it\nQuery:"}
 EMBEDDERS_FILE = DETAILS_DIR + "/embedders.csv"
 
@@ -39,8 +39,8 @@ if __name__ == "__main__":
         for method, top in ((f"dense_{name}", 1), (f"dense_{name}_top3", 3)):
             variants[method] = lambda q, v=vectors, i=index, c=chunks, t=top: search_vector(v[q["id"]], i, c, t)
             model_names[method] = EMBEDDERS[name]
-            experiments[f"v13_{method}_replaces"] = [swap("dense", method)]
+            experiments[f"v13_{method}_replaces"] = [swap(FINAL_NAMES[0], method)]
             experiments[f"v13_{method}_added"] = [FINAL_NAMES + [method]]
     factors = load_factors(load_model())
     summary = measure(queries, papers, factors, variants, experiments, "v13", EMBEDDERS_FILE, model_names)
-    plot_variants(summary[1:], "embedders", "Other embedding models in the hybrid search")
+    plot_variants(summary, "embedders", "Other embedding models in the hybrid search")

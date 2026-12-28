@@ -1,9 +1,9 @@
 {
-  "dense": 0.4,
+  "dense": 0.0,
   "bm25": 0.1,
   "keywords": 0.1,
-  "citations": 0.2,
-  "dense_top3": 0.0,
+  "citations": 0.1,
+  "dense_top3": 0.7,
   "tfidf": 0.0,
-  "lsa": 0.2
+  "lsa": 0.0
 }

@@ -1,7 +1,7 @@
 # Project timeline
 
 The project in the order it happened, for the presentation. One section per step: what we changed, why, the numbers, what we learned.
-Details and failures are in `journal.md`, every run is in `runs.csv`, the training and validation scores are in `details/tuning.csv` (first test set) and `details/test_set_v1/tuning.csv` (new one).
+Details and failures are in `journal.md`, every run is in `runs.csv`, the training and validation scores are in `details/tuning.csv` (first test set), `details/test_set_v1/tuning.csv` (new one) and `details/test_set_v2/tuning.csv` (1028 papers).
 
 MRR = 1 / rank of the first expected paper, averaged over the questions. 1 means always first.
 
@@ -35,6 +35,15 @@ From step 7, everything is measured on the 57 tuning questions of the new test s
 | 12 | HyDE instead of BGE, not kept | 0.945 | 0.91 | 0.98 |
 | 13 | Qwen3 alone, not kept | 0.950 | 0.91 | 1.00 |
 | 13 | Qwen3 instead of BGE, not kept | 0.954 | 0.91 | 0.98 |
+
+At step 16 the corpus grows to 1028 papers, same 57 questions:
+
+| Step | Method | MRR | hit@1 | hit@3 |
+|---|---|---|---|---|
+| 16 | BGE on the full text | 0.789 | 0.68 | 0.86 |
+| 16 | BGE, 3 best chunks | 0.822 | 0.72 | 0.91 |
+| 16 | Hybrid + LSA, weights of step 9 | 0.874 | 0.79 | 0.96 |
+| 16 | Hybrid with BGE 3 best chunks, no LSA | 0.888 | 0.82 | 0.96 |
 
 The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from the first split.
 
@@ -253,3 +262,30 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 | Invented citations | 0 | 0 |
 
 - **Learned**: two sentences in the instructions help more than any new search method at this point. The price is longer answers, that often say what is missing.
+
+## Step 16 - Five times more papers
+
+- **Change**: 1028 papers instead of 212, and 31,802 chunks instead of 6,554. Same 57 tuning questions, and 4 new questions out of the corpus.
+- **Why**: with 212 papers, 53 questions out of 57 already had the right paper first. It was too easy to see which method is the best.
+
+| Method | 212 papers | 1028 papers |
+|---|---|---|
+| BM25, full text | 0.770 | 0.662 |
+| BGE alone, best chunk | 0.854 | 0.789 |
+| BGE alone, 3 best chunks | 0.900 | 0.822 |
+| Hybrid + LSA, weights of step 9 not touched | | 0.874 |
+| Hybrid + LSA, validation | 0.946 | 0.852 |
+| Hybrid with BGE 3 best chunks, no LSA, validation | 0.936 | **0.888** |
+| Same, training | 0.953 | 0.893 |
+
+- **Result**: every method loses points, the hybrid search loses less. Its gain on BGE alone is now proven: +0.099, 95% interval 0.033 to 0.167.
+- **Learned**: the weights found on 212 papers still work on 1028. The mix was not made for one corpus only.
+- **Learned**: LSA helped with 212 papers, not any more. BGE with the mean of its 3 best chunks takes its place: +0.036, interval 0.002 to 0.076.
+- **Learned**: the citations still help (0.810 without, 0.864 with), but only with a small weight, 0.1.
+- **Kept**: BGE 3 best chunks 0.7, BM25 0.1, keywords 0.1, citations 0.1. The threshold stays at 0.8.
+
+![Methods](figures/test_set_v2/mrr_by_method.png)
+
+![Popularity](figures/test_set_v2/citation_weight.png)
+
+![Map of the 1028 papers](figures/test_set_v2/paper_map_realistic.png)

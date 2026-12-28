@@ -43,7 +43,9 @@ DEVICE = pick_device()
 def load_model(name=MODEL_NAME):
     # single place where the model is built, so every script gets the same device
     # float32: some models are saved in bfloat16, 600 times slower on an M1 processor
-    return SentenceTransformer(name, device=DEVICE, model_kwargs={"dtype": torch.float32})
+    # use_cache: only useful to generate text, with Qwen3 it takes up to 11 GB
+    return SentenceTransformer(name, device=DEVICE, model_kwargs={"dtype": torch.float32},
+                               config_kwargs={"use_cache": False})
 
 
 # above 10,000 vectors, faiss with several threads crashes next to torch on macOS

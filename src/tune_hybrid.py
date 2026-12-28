@@ -9,16 +9,17 @@ from itertools import combinations
 import numpy as np
 
 from evaluate import DETAILS_DIR, load_queries, mean_reciprocal_rank, rank_queries, save_run
-from hybrid import BASE, FACTORS, WEIGHTS_FILE, combine, factor_scores, fuse_ranks, load_factors
+from hybrid import BASE, FACTORS, WEIGHTS_FILE, combine, factor_scores, fuse_ranks, load_factors, load_weights
 from plots import plot_citation_weight, plot_weights
 from retrieval.index import MODEL_NAME, load_model, load_papers
 
 FOLDS = 5
 STEP = 0.1
 REPEATS = 20
+OLD_WEIGHTS_FILE = "eval/hybrid_weights_212.json"  # tuned on the corpus of 212 papers
 SHUFFLES = 100
-FINAL = "v10_plus_lsa"
-FINAL_NAMES = BASE + ["lsa"]
+FINAL = "v10_top3_instead"
+FINAL_NAMES = ["dense_top3"] + BASE[1:]
 LIMITS = {"dense": (0.1, 1), "bm25": (0.1, 1), "keywords": (0.1, 1), "citations": (0.1, 0.2)}
 TUNING_FILE = DETAILS_DIR + "/tuning.csv"
 GROUPS = {"test_set_v0": "Old queries", "random_paper": "New, random papers", "famous_paper": "New, famous papers"}
@@ -126,6 +127,10 @@ if __name__ == "__main__":
         all_scores[field] = {q["id"]: factor_scores(q["query"], factors, paper_ids) for q in queries}
     random_scores, realistic_scores = all_scores.values()
 
+    print("\nv16_same_weights")
+    rows = rank_with(queries, realistic_scores, load_weights(OLD_WEIGHTS_FILE), paper_ids)
+    save_run("v16_same_weights", rows, MODEL_NAME + " + BM25", "", len(paper_ids), "weights tuned on 212 papers")
+
     experiments = {
         "v7_hybrid": (random_scores, BASE, {}),
         "v9_realistic_citations": (realistic_scores, BASE, {}),
@@ -133,7 +138,7 @@ if __name__ == "__main__":
     for removed in BASE:
         experiments["v9_without_" + removed] = (realistic_scores, [name for name in BASE if name != removed], {})
     experiments["v10_limits"] = (realistic_scores, BASE, LIMITS)
-    experiments["v10_top3_instead"] = (realistic_scores, ["dense_top3"] + BASE[1:], LIMITS)
+    experiments["v10_top3_instead"] = (realistic_scores, FINAL_NAMES, LIMITS)
     for added in ("dense_top3", "tfidf", "lsa"):
         experiments["v10_plus_" + added] = (realistic_scores, BASE + [added], LIMITS)
     experiments["v10_all"] = (realistic_scores, FACTORS, LIMITS)

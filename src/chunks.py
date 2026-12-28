@@ -85,7 +85,7 @@ def build_chunk_index(size=CHUNK_WORDS, overlap=OVERLAP_WORDS, name=CHUNKS_NAME,
     chunks = [chunk for paper in papers for chunk in chunk_paper(paper, size, overlap)]
     texts = [text_to_embed(chunk, titles[chunk["arxiv_id"]]) for chunk in chunks]
 
-    vectors = (model or load_model()).encode(texts, normalize_embeddings=True, show_progress_bar=True)
+    vectors = (model or load_model()).encode(texts, normalize_embeddings=True, show_progress_bar=True, batch_size=4)
     index = faiss.IndexFlatIP(vectors.shape[1])
     index.add(vectors)
 

@@ -79,8 +79,8 @@ def fuse_ranks(scores, names, paper_ids):
     return sorted(zip(paper_ids, total.tolist()), key=lambda item: item[1], reverse=True)
 
 
-def load_weights():
-    with open(WEIGHTS_FILE) as f:
+def load_weights(path=WEIGHTS_FILE):
+    with open(path) as f:
         weights = json.load(f)
     return [weights.get(name, 0) for name in FACTORS]
 

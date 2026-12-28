@@ -29,6 +29,18 @@ NEW_STEPS = OLD_STEPS[1:] + [
 ]
 
 
+V2_STEPS = [
+    ("v3_chunks", "16. BGE alone"),
+    ("v10_dense_top3", "16. BGE alone, 3 best chunks"),
+    ("v6_bm25_chunks", "16. BM25 alone"),
+    ("v16_same_weights", "16. Hybrid, weights of step 9"),
+    ("v10_plus_lsa", "16. Same methods, tuned again"),
+    ("v10_top3_instead", "16. BGE 3 best chunks, no LSA"),
+]
+V1_FILES = [f"reports/details/test_set_v1/{name}.csv" for name in ("tuning", "rerank", "variants", "embedders")]
+V2_FILES = [f"reports/details/test_set_v2/{name}.csv" for name in ("tuning",)]
+
+
 def read(path):
     with open(path, newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
@@ -62,11 +74,12 @@ def plot_steps(ax, steps, test_set, tuning_files):
 
 
 if __name__ == "__main__":
-    fig, (left, right) = plt.subplots(1, 2, figsize=(15, 6))
+    fig, (left, middle, right) = plt.subplots(1, 3, figsize=(22, 6))
     plot_steps(left, OLD_STEPS, "v0", ["reports/details/tuning.csv"])
     title(left, "First test set, 27 questions", "MRR; step 1 is easier, it searches 20 papers instead of 212")
-    tuning_files = [f"reports/details/test_set_v1/{name}.csv" for name in ("tuning", "rerank", "variants", "embedders")]
-    plot_steps(right, NEW_STEPS, "v1", tuning_files)
-    title(right, "New test set, 57 tuning questions", "MRR; the same methods measured again, then the new steps")
+    plot_steps(middle, NEW_STEPS, "v1", V1_FILES)
+    title(middle, "New test set, 57 tuning questions", "MRR, 212 papers; the same methods measured again, then the new steps")
+    plot_steps(right, V2_STEPS, "v2", V2_FILES)
+    title(right, "Same 57 questions, 1028 papers", "MRR; five times more papers to choose from")
     fig.tight_layout()
     save(fig, "timeline", FIGURES_DIR)

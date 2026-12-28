@@ -561,3 +561,34 @@ Problems on the way:
 - 2 PDFs are encrypted, `pypdf` needs `cryptography` to read them.
 - ar5iv answers with an empty page when the conversion fails. Two papers had no text because of it, the script now takes the PDF when the page has less than 2 paragraphs.
 - A few papers are written in French, Russian or Portuguese. They were drawn like the others, so they stay.
+
+## 2026-12-28 - The same experiments with 1028 papers (test set v2)
+
+- 31,802 chunks instead of 6,554, same model, same cutting.
+- `eval/test_set_v2.jsonl`: the same 57 `dev` questions. A new paper can also be a right answer, so the titles of the 816 new papers were read, then the best new papers of 6 methods for every question, in random order and without knowing the method. A paper is added only if it answers the question as well as the expected one. When in doubt it is not, which can only lower the scores.
+- Added: q04 + 1704.03073 (DDPG), q05 + 1605.07716 (deeply-fused nets), q10 + 2104.06967 (TAS-B) and 2201.05409 (bi-granular). These choices were written before any measure.
+- 4 out-of-corpus questions removed, because new papers now answer them, at least in part: q11 (transcription), q18 (diffusion), q23 (molecules), q92 (Mamba). 4 new ones on subjects that are in no text: protein structure, Gaussian splatting, Segment Anything, weather forecasts.
+- The results on 212 papers stay in `reports/details/test_set_v1/`, the new ones are in `test_set_v2/`.
+
+| method, 57 `dev` questions | 212 papers | 1028 papers |
+|---|---|---|
+| BGE, abstract | 0.794 | 0.669 |
+| BGE, best chunk | 0.854 | 0.789 |
+| BGE, 3 best chunks | 0.900 | 0.822 |
+| BM25, full text | 0.770 | 0.662 |
+| LSA | 0.796 | 0.590 |
+| Hybrid + LSA, weights of the 212 papers, not touched | | 0.874 |
+| Hybrid + LSA, tuned again | 0.946 | 0.852 (training 0.884) |
+| Hybrid, BGE with 3 chunks, no LSA | 0.936 | **0.888** (training 0.893) |
+
+- Every method loses points, the hybrid search loses less. Against BGE alone (best chunk) the gain is now proven: +0.099, 95% interval 0.033 to 0.167. Against BGE with 3 chunks: +0.066, 0.013 to 0.121.
+- The weights chosen on 212 papers still work (0.874), without any change.
+- LSA is not useful any more: its 200 dimensions have to describe 5 times more passages. BGE with 3 chunks instead of BGE + LSA: +0.036, interval 0.002 to 0.076. It is the best of 12 mixes, so the gain is a bit optimistic, but this mix is also the most stable one, 0.863 to 0.892 over the 20 splits.
+- New system: BGE with 3 chunks 0.7, BM25 0.1, keywords 0.1, citations 0.1. The threshold stays at 0.8, chosen in 97 folds out of 100.
+- Popularity: 0.810 without the citations, 0.864 with them (limits on the weights). With a weight above 0.1 the questions on random papers get worse. 100 random draws of the citations give 0.782 on average.
+- hit@3 = 0.96 with the old weights: the paper is nearly always in the 3 first ones, but not always the first one.
+- The failures are now between close papers: q48 (3 papers on social recommendations), q82 "What is ViT?" (a paper that improves ViT comes first), q56 (2 papers on objects for robots).
+
+Failures on the way:
+- The interface crashed at the first question with the new index, but not the scripts. faiss was limited to one thread when the module was loaded, and this only counts for the thread that asks for it. Streamlit runs the pages in other threads. The limit is now set before every search. With 212 papers there were less than 10,000 chunks, so the bug could not be seen.
+- With batches of 32 texts, Qwen3 took 11 GB and the computer started to swap. It kept a cache that is only useful to generate text. Turned off in `load_model`, same vectors. Batches of 4 are also faster than batches of 16: 2.5 chunks per second instead of 1.4.

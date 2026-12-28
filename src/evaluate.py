@@ -10,9 +10,9 @@ from datetime import datetime
 
 from retrieval.index import MODEL_NAME, QUERY_INSTRUCTION, load_index, load_model, search
 
-TEST_FILE = "eval/test_set_v1.jsonl"
+TEST_FILE = "eval/test_set_v2.jsonl"
 RUNS_FILE = "reports/runs.csv"
-DETAILS_DIR = "reports/details/test_set_v1"
+DETAILS_DIR = "reports/details/test_set_v2"
 
 GROUPS = [
     ("intent", "problem"),

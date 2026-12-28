@@ -1,4 +1,4 @@
-# charts of the corpus: citations and map of the papers -> reports/figures/
+# charts of the corpus: citations and map of the papers -> reports/figures/test_set_v2/
 # run from root, after make_citations.py and index.py: python src/plot_corpus.py
 
 import math
@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 
 from data.make_citations import MEDIAN, SIGMA
-from plots import AXIS, COLORS, FIGURES_DIR, INK, MUTED, save, title
+from plots import AXIS, COLORS, INK, MUTED, save, title
 from retrieval.index import load_index, load_papers
 
 from sklearn.manifold import TSNE
@@ -58,7 +58,7 @@ def plot_citations(counts, name):
     for ax in (left, right):
         ax.grid(axis="y")
     fig.tight_layout()
-    save(fig, name, FIGURES_DIR)
+    save(fig, name)
 
 
 def map_positions():
@@ -73,14 +73,14 @@ def plot_map(papers, citations, field, name):
 
     fig, ax = plt.subplots(figsize=(12, 9))
     links = [(position[p["arxiv_id"]], position[ref]) for p in papers for ref in p[field]]
-    ax.add_collection(LineCollection(links, colors=AXIS, linewidths=0.4, alpha=0.35, zorder=1))
+    ax.add_collection(LineCollection(links, colors=AXIS, linewidths=0.3, alpha=0.15, zorder=1))
     for topic, (label, color, marker) in TOPICS.items():
         group = [p["arxiv_id"] for p in papers if p["topic"] == topic]
         ax.scatter([position[i][0] for i in group], [position[i][1] for i in group],
-                   s=[30 + 14 * citations[i] for i in group], color=color, marker=marker,
-                   edgecolor="white", linewidth=1, alpha=0.9, label=label, zorder=2)
+                   s=[12 + 6 * citations[i] for i in group], color=color, marker=marker,
+                   edgecolor="white", linewidth=0.7, alpha=0.9, label=label, zorder=2)
     for paper_id, label in NAMES.items():
-        offset = 5 + math.sqrt(30 + 14 * citations[paper_id]) / 2
+        offset = 5 + math.sqrt(12 + 6 * citations[paper_id]) / 2
         left = label in LABELS_ON_THE_LEFT
         ax.annotate(label, position[paper_id], xytext=(-offset if left else offset, 0),
                     textcoords="offset points", va="center", ha="right" if left else "left", fontsize=10, fontweight="bold", zorder=3,
@@ -93,7 +93,7 @@ def plot_map(papers, citations, field, name):
         handle.set_sizes([60])
     title(ax, "Map of the corpus", "close papers have close abstracts, size = citations received, "
           "lines = fictive citations, names = papers of the test set")
-    save(fig, name, FIGURES_DIR)
+    save(fig, name)
 
 
 if __name__ == "__main__":

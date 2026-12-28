@@ -1,5 +1,5 @@
 # are the other methods of the course better? each one alone, then in the hybrid search
-# same folds as tune_hybrid.py, compared with the hybrid search kept so far
+# same folds as tune_hybrid.py, compared with the hybrid search kept so far, made on the corpus of 212 papers
 # run from root, after make_hyde.py and chunks.py 120 25 and chunks.py 350 50: python src/tune_variants.py
 
 import csv
@@ -32,7 +32,7 @@ def list_experiments():
         experiments[f"v12_{name}_replaces"] = [swap("bm25", name)]
     experiments["v12_bm25_tuned_replaces"] = [swap("bm25", f"bm25_{k1}_{b}") for k1, b in BM25_SETTINGS] + [FINAL_NAMES]
     for name in dense:
-        experiments[f"v12_{name}_replaces"] = [swap("dense", name)]
+        experiments[f"v12_{name}_replaces"] = [swap(FINAL_NAMES[0], name)]
         experiments[f"v12_{name}_added"] = [FINAL_NAMES + [name]]
     return experiments
 
@@ -45,9 +45,8 @@ def limits_of(names):
             limits[name] = LIMITS["citations"]
         elif name not in LIMITS and name.startswith("bm25"):
             limits[name] = LIMITS["bm25"]
-        elif name.startswith("dense_") and "dense" not in names:
-            limits[name] = LIMITS["dense"]
-    return limits
+    main = next(name for name in names if name.startswith("dense"))
+    return limits | {main: LIMITS["dense"]}
 
 
 # measures every method alone, then every mix in cross-validation, compared with the hybrid search kept so far
@@ -118,4 +117,4 @@ if __name__ == "__main__":
     papers, model = load_papers(), load_model()
     variants = load_variants(papers, model)
     summary = measure(load_tuning_queries(), papers, load_factors(model), variants, list_experiments(), "v12", VARIANTS_FILE)
-    plot_variants(summary[1:])
+    plot_variants(summary)
