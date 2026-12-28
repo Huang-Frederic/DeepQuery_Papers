@@ -30,6 +30,8 @@ From step 7, everything is measured on the 57 tuning questions of the new test s
 | 8 | Hybrid, realistic citations | 0.908 | 0.84 | 0.98 |
 | 9 | Hybrid, limits on the weights | 0.911 | 0.81 | 0.96 |
 | 9 | Hybrid, LSA added | 0.946 | 0.93 | 0.96 |
+| 10 | Reranker alone, not kept | 0.839 | 0.74 | 0.95 |
+| 10 | Reranker mixed in, not kept | 0.945 | 0.93 | 0.96 |
 
 The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from the first split.
 
@@ -143,3 +145,23 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 - **Still fails**: "Explain DQN" (rank 8) and a question on when a CNN stops learning (rank 4).
 
 ![Threshold](figures/test_set_v1/threshold.png)
+
+- **Commits**: `f304307`, `1e4aada`.
+
+## Step 10 - Reranker, not kept
+
+- **Change**: a second model (`cross-encoder/ms-marco-MiniLM-L6-v2`, 91 MB) reads the question together with each of the 10 first papers of the hybrid search, then sorts them again. For every paper it reads the abstract and the 2 best passages.
+- **Why**: BGE never sees the question and the paper together. A reranker does, so it is often the last step of a RAG.
+
+| Method | Training MRR | Validation MRR |
+|---|---|---|
+| Hybrid + LSA, no reranker | 0.960 | 0.946 |
+| Reranker alone sorts the 10 papers | 0.839 | 0.839 |
+| Reranker mixed with the hybrid score, tuned share | 0.965 | 0.945 |
+
+- **Result**: alone, it makes the search worse by 0.106, 95% interval 0.043 to 0.170. Mixed, it changes nothing: -0.001, interval -0.007 to 0.005.
+- **Learned**: one more model is not always better. This one was trained on short web searches, which may explain why it does worse on questions about research papers.
+- **Learned**: 65% of its first scores were invalid (NaN), and it crashed. The weights of its file are not aligned in memory and torch reads them wrong on this Mac. Copying them in memory fixes it. BGE does not have the problem, so the earlier results are valid.
+- **Kept in the code** but switched off, to compare it in the interface.
+
+![Reranker](figures/test_set_v1/rerank.png)

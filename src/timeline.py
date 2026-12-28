@@ -20,6 +20,8 @@ NEW_STEPS = OLD_STEPS[1:] + [
     ("v9_realistic_citations", "8. Realistic citations"),
     ("v10_limits", "9. Limits on the weights"),
     ("v10_plus_lsa", "9. LSA added"),
+    ("v11_rerank_only_mean_10", "10. Reranker alone"),
+    ("v11_rerank_mean_10", "10. Reranker mixed in"),
 ]
 
 
@@ -36,9 +38,9 @@ def tuned_scores(tuning, run):
     return validation, training
 
 
-def plot_steps(ax, steps, test_set, tuning_file):
+def plot_steps(ax, steps, test_set, tuning_files):
     runs = {row["run"]: float(row["mrr"]) for row in read("reports/runs.csv") if test_set in row["test_set"]}
-    tuning = read(tuning_file)
+    tuning = [row for path in tuning_files for row in read(path)]
     tuned = {row["run"] for row in tuning}
     ax.set_yticks(range(len(steps)), [label for _, label in steps])
     for y, (run, _) in enumerate(steps):
@@ -57,9 +59,9 @@ def plot_steps(ax, steps, test_set, tuning_file):
 
 if __name__ == "__main__":
     fig, (left, right) = plt.subplots(1, 2, figsize=(15, 4.8))
-    plot_steps(left, OLD_STEPS, "v0", "reports/details/tuning.csv")
+    plot_steps(left, OLD_STEPS, "v0", ["reports/details/tuning.csv"])
     title(left, "First test set, 27 questions", "MRR; step 1 is easier, it searches 20 papers instead of 212")
-    plot_steps(right, NEW_STEPS, "v1", "reports/details/test_set_v1/tuning.csv")
+    plot_steps(right, NEW_STEPS, "v1", ["reports/details/test_set_v1/tuning.csv", "reports/details/test_set_v1/rerank.csv"])
     title(right, "New test set, 57 tuning questions", "MRR; the same methods measured again, then the new steps")
     fig.tight_layout()
     save(fig, "timeline", FIGURES_DIR)

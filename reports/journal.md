@@ -401,3 +401,31 @@ Failures: q08 (DQN) goes to rank 8, q55 (when does a CNN stop learning) is at 4,
 - Cross-validated, weights and threshold chosen on the training queries: precision 0.356 to 0.572, recall 0.961 to 0.952, 2.26 papers, expected paper found in 0.969 of the cases with and without the threshold.
 - "What's CLIP?" now gives one paper, the right one. The question on neural embeddings for search keeps its three expected papers.
 - The threshold does not detect the out-of-corpus queries: 2.88 papers are kept for them. Their scores are close to each other, which could be a lead.
+
+## 2026-12-28 - Reranker (runs v11), not kept
+
+- `src/rerank.py`: `cross-encoder/ms-marco-MiniLM-L6-v2` reads the question with the first papers of the hybrid search (abstract + 2 best passages). New score = share of the reranker + rest from the hybrid search, both scaled between 0 and 1.
+- `src/tune_rerank.py`: same 20 x 5 folds as `tune_hybrid.py`. The weights of the hybrid search and the share of the reranker are both chosen on the training queries. Details in `reports/details/test_set_v1/rerank.csv`.
+
+Validation MRR, mean of 20 splits, 0.946 without a reranker:
+
+| text read | papers read | reranker alone | mixed, training | mixed, validation |
+|---|---|---|---|---|
+| mean of the 3 texts | 5 | 0.866 | 0.966 | 0.941 |
+| abstract | 10 | 0.765 | 0.961 | 0.948 |
+| best of the 3 texts | 10 | 0.846 | 0.961 | 0.943 |
+| mean of the 3 texts | 10 | 0.839 | 0.965 | 0.945 |
+| mean of the 3 texts | 20 | 0.834 | 0.965 | 0.944 |
+
+Paired bootstrap, mean of the 3 texts, 10 papers:
+
+| comparison | difference | 95% interval |
+|---|---|---|
+| reranker alone - hybrid | -0.106 | -0.170 to -0.043 |
+| mixed - hybrid | -0.001 | -0.007 to 0.005 |
+
+- Alone it helps one query (q55, when does a CNN stop learning) and hurts 15.
+- The best mix (abstract, 0.948) is +0.002 above the hybrid, interval -0.012 to 0.020: nothing proven, and it is the best of 5 tries.
+- Not kept. It stays in the code for the interface. A larger reranker (`BAAI/bge-reranker-base`, 1.1 GB) was not tested.
+
+Failure on the way: the first scores were 65% NaN, then the script crashed with a bus error. The file is intact (same sha256 as on Hugging Face), but its weights are not aligned in memory, and torch 2.15 reads them wrong on this Mac. `load_reranker` copies them, then the scores of the model card come back (8.607 and -4.320). BGE checked too: no weight badly aligned, same vectors as the index.

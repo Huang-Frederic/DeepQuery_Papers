@@ -36,3 +36,13 @@ date,run,model,instruction,test_set,papers,notes,n,mrr,hit1,hit3,recall3,mrr_pro
 2026-12-23 18:33,v10_dense_top3,BAAI/bge-base-en-v1.5,none,eval/test_set_v1.jsonl,212,,57,0.9,0.84,0.95,0.94,0.915,0.884,0.889,1.0,0.898,0.814,0.908
 2026-12-23 18:33,v10_tfidf,TF-IDF,none,eval/test_set_v1.jsonl,212,,57,0.714,0.56,0.86,0.84,0.69,0.784,0.569,1.0,0.747,0.696,0.622
 2026-12-23 18:33,v10_lsa,LSA,none,eval/test_set_v1.jsonl,212,,57,0.796,0.68,0.88,0.88,0.859,0.68,0.917,0.917,0.873,0.52,0.721
+2026-12-28 09:15,v11_rerank_mean_5,hybrid + cross-encoder/ms-marco-MiniLM-L6-v2,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.951,0.93,0.96,0.95,0.951,0.96,0.917,1.0,0.966,0.875,0.958
+2026-12-28 09:15,v11_rerank_only_mean_5,hybrid + cross-encoder/ms-marco-MiniLM-L6-v2,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.866,0.77,0.96,0.95,0.922,0.809,0.806,1.0,0.924,0.804,0.786
+2026-12-28 09:15,v11_rerank_abstract_10,hybrid + cross-encoder/ms-marco-MiniLM-L6-v2,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.951,0.93,0.96,0.95,0.951,0.96,0.917,1.0,0.966,0.875,0.958
+2026-12-28 09:15,v11_rerank_only_abstract_10,hybrid + cross-encoder/ms-marco-MiniLM-L6-v2,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.769,0.68,0.82,0.8,0.74,0.808,0.764,1.0,0.852,0.505,0.685
+2026-12-28 09:15,v11_rerank_best_10,hybrid + cross-encoder/ms-marco-MiniLM-L6-v2,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.942,0.91,0.96,0.96,0.951,0.938,0.917,1.0,0.966,0.804,0.958
+2026-12-28 09:15,v11_rerank_only_best_10,hybrid + cross-encoder/ms-marco-MiniLM-L6-v2,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.846,0.75,0.95,0.92,0.915,0.801,0.681,1.0,0.894,0.778,0.815
+2026-12-28 09:15,v11_rerank_mean_10,hybrid + cross-encoder/ms-marco-MiniLM-L6-v2,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.951,0.93,0.96,0.95,0.951,0.96,0.917,1.0,0.966,0.875,0.958
+2026-12-28 09:15,v11_rerank_only_mean_10,hybrid + cross-encoder/ms-marco-MiniLM-L6-v2,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.839,0.74,0.95,0.92,0.92,0.773,0.694,1.0,0.894,0.8,0.776
+2026-12-28 09:15,v11_rerank_mean_20,hybrid + cross-encoder/ms-marco-MiniLM-L6-v2,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.951,0.93,0.96,0.95,0.951,0.96,0.917,1.0,0.966,0.875,0.958
+2026-12-28 09:15,v11_rerank_only_mean_20,hybrid + cross-encoder/ms-marco-MiniLM-L6-v2,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.834,0.74,0.93,0.91,0.92,0.764,0.681,1.0,0.894,0.794,0.766

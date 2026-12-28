@@ -277,3 +277,18 @@ def plot_threshold(thresholds, points, chosen):
         ax.grid(axis="y")
     fig.tight_layout()
     save(fig, "threshold")
+
+
+def plot_rerank(shares, curves):
+    names = {"abstract": "reads the abstract", "best": "best of 3 texts", "mean": "mean of 3 texts"}
+    fig, ax = plt.subplots(figsize=(8, 4.2))
+    lines = [(names[merge], values) for (merge, depth), values in curves.items() if depth == 10]
+    for color, marker, (label, values) in zip(COLORS, "os^", lines):
+        ax.plot(shares, values, color=color, linewidth=2, marker=marker, markersize=7, markeredgecolor="white", label=label)
+    ax.set_ylim(0, 1.05)
+    ax.set_xlabel("weight of the reranker, 0 = hybrid search alone, 1 = reranker alone")
+    ax.grid(axis="y")
+    ax.legend(loc="lower left")
+    title(ax, "Does the reranker help?", "MRR on the tuning queries (optimistic), it reads the 10 first papers of the hybrid search")
+    fig.tight_layout()
+    save(fig, "rerank")
