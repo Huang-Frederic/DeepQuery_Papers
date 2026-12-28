@@ -45,6 +45,14 @@ At step 16 the corpus grows to 1028 papers, same 57 questions:
 | 16 | Hybrid + LSA, weights of step 9 | 0.874 | 0.79 | 0.96 |
 | 16 | Hybrid with BGE 3 best chunks, no LSA | 0.888 | 0.82 | 0.96 |
 
+At step 18, one single measure on 30 questions never used before:
+
+| Step | Method | MRR | hit@1 | hit@3 |
+|---|---|---|---|---|
+| 18 | BM25 on the full text | 0.735 | 0.63 | 0.80 |
+| 18 | BGE on the full text | 0.827 | 0.73 | 0.90 |
+| 18 | Final system | 0.890 | 0.83 | 0.93 |
+
 The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from the first split.
 
 ## Step 1 - Start small
@@ -308,3 +316,24 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 - **Kept**: BGE, about 5 times faster to index the corpus. The search system does not change any more.
 
 ![Embedding models](figures/test_set_v2/embedders.png)
+
+## Step 18 - The final measure
+
+- **Change**: none. The system of step 16 is measured on the questions kept aside since step 7.
+- **Why**: the 57 tuning questions were used many times to choose the methods and the weights. Only new questions can tell if the score is real.
+- **How**: the labels were checked and committed first, then the script `src/final_measure.py` measured everything once. 30 questions with an expected paper.
+
+| Method | Tuning questions | Final questions |
+|---|---|---|
+| BM25 alone | 0.662 | 0.735 |
+| BGE alone | 0.789 | 0.827 |
+| BGE alone, 3 best chunks | 0.822 | 0.825 |
+| Hybrid, weights of step 9 | 0.874 | 0.787 |
+| **Final system** | **0.888** (validation) | **0.890** |
+
+- **Result**: MRR 0.890, 95% interval 0.792 to 0.973. The right paper is first for 25 questions out of 30, and in the 3 first ones for 28.
+- **Proven on these questions**: better than BM25 (+0.155, interval 0.056 to 0.270) and than the weights of step 9 (+0.102, 0.025 to 0.201).
+- **Not proven on these questions**: better than BGE alone (+0.063, -0.030 to 0.165). It was proven on the 57 tuning questions, and the direction is the same, but 30 questions are few.
+- **Learned**: the cross-validation gave the right score. Tuning the weights again for 1028 papers was needed: the old ones lose 0.10.
+
+![Final measure](figures/test_set_v2/final.png)

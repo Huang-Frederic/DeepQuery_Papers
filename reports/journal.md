@@ -619,3 +619,19 @@ Failures on the way:
 - Not added, in doubt: 2403.14946 for q75, a study of LoRA more than a way to use it.
 - Left: 34 questions, 30 with an expected paper and 4 out of the corpus.
 - Nothing was measured on these questions before this entry. The system is the one of step 16, and it will not change after the measure.
+
+## 2026-12-28 - Final measure on the questions kept aside
+
+- `src/final_measure.py`, 30 questions, 5 systems chosen before. Final system: **MRR 0.890**, 95% interval 0.792 to 0.973, hit@1 0.83, hit@3 0.93, recall@3 0.93. The cross-validation had given 0.888.
+
+| | MRR | final system against it, 95% interval |
+|---|---|---|
+| BM25 | 0.735 | +0.155, 0.056 to 0.270 |
+| BGE, best chunk | 0.827 | +0.063, -0.030 to 0.165 |
+| BGE, 3 best chunks | 0.825 | +0.065, -0.015 to 0.158 |
+| Hybrid + LSA, weights of the 212 papers | 0.787 | +0.102, 0.025 to 0.201 |
+
+- The first launch stopped after the first system (BM25): none of the final questions is a pasted abstract, and the mean of an empty group failed when the run was saved. Fixed in `evaluate.py`, then launched again without any other change.
+- Not first: q31 (rank 2), q69 (2), q36 (3), q52 (5), q75 (6).
+- q75 is a real failure: "keep one frozen base model and ship a tiny file of weights for each customer" is LoRA without any of its words. BM25 finds it at rank 4, BGE at rank 13.
+- The gain on BGE alone is smaller than on the tuning questions (+0.063 against +0.099) and not proven here.

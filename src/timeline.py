@@ -5,7 +5,7 @@ import csv
 
 import matplotlib.pyplot as plt
 
-from plots import AXIS, COLORS, FIGURES_DIR, INK, save, title
+from plots import AXIS, COLORS, FIGURES_DIR, INK, RESULTS_DIR, save, title
 
 OLD_STEPS = [
     ("v1_baseline", "1. Abstract, 20 papers"),
@@ -27,8 +27,6 @@ NEW_STEPS = OLD_STEPS[1:] + [
     ("v13_dense_qwen_top3", "13. Qwen3 alone, 3 best chunks"),
     ("v13_dense_qwen_top3_replaces", "13. Qwen3 instead of BGE"),
 ]
-
-
 V2_STEPS = [
     ("v3_chunks", "16. BGE alone"),
     ("v10_dense_top3", "16. BGE alone, 3 best chunks"),
@@ -38,6 +36,13 @@ V2_STEPS = [
     ("v10_top3_instead", "16. BGE 3 best chunks, no LSA"),
     ("v13_dense_qwen_top3", "17. Qwen3 alone, 3 best chunks"),
     ("v13_dense_qwen_top3_replaces", "17. Qwen3 instead of BGE"),
+]
+FINAL_STEPS = [
+    ("final_bm25", "18. BM25 alone"),
+    ("final_dense", "18. BGE alone"),
+    ("final_dense_top3", "18. BGE alone, 3 best chunks"),
+    ("final_hybrid_212", "18. Hybrid, weights of step 9"),
+    ("final_hybrid", "18. Final system"),
 ]
 V1_FILES = [f"reports/details/test_set_v1/{name}.csv" for name in ("tuning", "rerank", "variants", "embedders")]
 V2_FILES = [f"reports/details/test_set_v2/{name}.csv" for name in ("tuning", "embedders")]
@@ -75,13 +80,38 @@ def plot_steps(ax, steps, test_set, tuning_files):
     ax.invert_yaxis()
 
 
+# the same systems on the questions used to tune them and on the ones kept aside
+def plot_final():
+    runs = {row["run"]: float(row["mrr"]) for row in read("reports/runs.csv") if "v2" in row["test_set"]}
+    before = dict(zip([run for run, _ in FINAL_STEPS], ["v6_bm25_chunks", "v3_chunks", "v10_dense_top3", "v16_same_weights"]))
+    expected = {run: runs[name] for run, name in before.items()}
+    expected["final_hybrid"] = tuned_scores(read(V2_FILES[0]), "v10_top3_instead")[0]
+    fig, ax = plt.subplots(figsize=(10, 3.4))
+    for y, (run, _) in enumerate(FINAL_STEPS):
+        ax.plot([expected[run], runs[run]], [y, y], color=AXIS, linewidth=3, zorder=1)
+        ax.plot(expected[run], y, marker="o", color=AXIS, markersize=11, markeredgecolor="white", label="57 tuning questions" if y == 0 else None)
+        ax.plot(runs[run], y, marker="o", color=COLORS[0], markersize=11, markeredgecolor="white", label="30 final questions" if y == 0 else None)
+        ax.text(1, y, f"{expected[run]:.3f} then {runs[run]:.3f}", va="center", ha="right")
+    ax.set_yticks(range(len(FINAL_STEPS)), [label.split(". ", 1)[1] for _, label in FINAL_STEPS])
+    ax.set_xlim(0.6, 1)
+    ax.set_xticks([0.6, 0.7, 0.8, 0.9])
+    ax.set_ylim(-0.6, len(FINAL_STEPS) - 0.4)
+    ax.invert_yaxis()
+    ax.legend(frameon=False, ncols=2, loc="upper center", bbox_to_anchor=(0.45, -0.12))
+    title(ax, "The final system keeps its score on new questions", "MRR, 1028 papers; the final questions were measured once, at the end")
+    save(fig, "final", RESULTS_DIR)
+
+
 if __name__ == "__main__":
-    fig, (left, middle, right) = plt.subplots(1, 3, figsize=(22, 6))
+    fig, ((left, middle), (right, last)) = plt.subplots(2, 2, figsize=(17, 11))
     plot_steps(left, OLD_STEPS, "v0", ["reports/details/tuning.csv"])
     title(left, "First test set, 27 questions", "MRR; step 1 is easier, it searches 20 papers instead of 212")
     plot_steps(middle, NEW_STEPS, "v1", V1_FILES)
     title(middle, "New test set, 57 tuning questions", "MRR, 212 papers; the same methods measured again, then the new steps")
     plot_steps(right, V2_STEPS, "v2", V2_FILES)
     title(right, "Same 57 questions, 1028 papers", "MRR; five times more papers to choose from")
+    plot_steps(last, FINAL_STEPS, "v2", V2_FILES)
+    title(last, "30 final questions, 1028 papers", "MRR; never used before, measured once")
     fig.tight_layout()
     save(fig, "timeline", FIGURES_DIR)
+    plot_final()
