@@ -51,7 +51,7 @@ RUNS = {
     "v13_dense_mpnet_top3": "mpnet, 3 best passages",
     "v13_dense_mpnet_top3_replaces": "Hybrid + LSA, mpnet replaces BGE",
     "v13_dense_qwen_top3": "Qwen3, 3 best passages",
-    "v13_dense_qwen_top3_replaces": "Hybrid + LSA, Qwen3 replaces BGE",
+    "v13_dense_qwen_top3_replaces": "Hybrid, Qwen3 replaces BGE",
 }
 DEFAULT_RUNS = ["v2_abstract", "v3_chunks", "v6_bm25_chunks", "v10_lsa", "v10_plus_lsa", "v10_top3_instead"]
 MINE = "Current settings"
@@ -69,6 +69,14 @@ def load_runs(test_set, tuning_files):
     runs["training"] = runs["run"].map(groups["train_mrr"].mean())
     runs["method"] = runs["run"].map(RUNS)
     return runs
+
+
+# the questions kept aside until the end
+def show_final():
+    runs = pd.read_csv(RUNS_FILE).set_index("run")
+    final, dense = runs.loc["final_hybrid"], runs.loc["final_dense"]
+    st.info(f"**Final measure: MRR {final['mrr']:.3f}** on {final['n']:.0f} other questions, never used to choose a method or a weight. "
+            f"BGE alone gets {dense['mrr']:.3f} on them. See the last steps of the project history.")
 
 
 @st.cache_data
@@ -199,6 +207,7 @@ def show_figures(folder):
 
 header("Compare the methods")
 mine = show_current()
+show_final()
 
 st.subheader("Every experiment")
 corpus = st.segmented_control("Corpus", list(CORPORA), default="1028 papers", required=True,

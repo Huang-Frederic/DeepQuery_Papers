@@ -6,15 +6,16 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from plots import COLORS, INK, MUTED
-from timeline import NEW_STEPS, OLD_STEPS, V1_FILES, V2_FILES, V2_STEPS, read, tuned_scores
+from plots import COLORS, MUTED
+from timeline import FINAL_STEPS, NEW_STEPS, OLD_STEPS, V1_FILES, V2_FILES, V2_STEPS, read, tuned_scores
 
 TIMELINE_FILE = "reports/timeline.md"
-FIRST_SET, NEW_SET, MORE_PAPERS = "27 questions", "57 questions, 212 papers", "57 questions, 1028 papers"
+FIRST_SET, NEW_SET, MORE_PAPERS, FINAL_SET = "27 questions", "57 questions, 212 papers", "57 questions, 1028 papers", "30 final questions, 1028 papers"
 SOURCES = [
     (FIRST_SET, "v0", OLD_STEPS, ["reports/details/tuning.csv"], ["v1_baseline", "v2_abstract", "v3_chunks", "v7_hybrid"]),
     (NEW_SET, "v1", NEW_STEPS, V1_FILES, ["v2_abstract", "v3_chunks", "v7_hybrid", "v9_realistic_citations", "v10_limits", "v10_plus_lsa"]),
     (MORE_PAPERS, "v2", V2_STEPS, V2_FILES, ["v16_same_weights", "v10_top3_instead"]),
+    (FINAL_SET, "v2", FINAL_STEPS, V2_FILES, ["final_hybrid"]),
 ]
 
 
@@ -42,7 +43,7 @@ def load_points():
 
 
 def plot_progress(points, step):
-    scale = alt.Scale(domain=[FIRST_SET, NEW_SET, MORE_PAPERS], range=[MUTED, COLORS[0], COLORS[1]])
+    scale = alt.Scale(domain=[FIRST_SET, NEW_SET, MORE_PAPERS, FINAL_SET], range=[MUTED, *COLORS[:3]])
     base = alt.Chart(points).encode(
         x=alt.X("step:Q", title="step", scale=alt.Scale(domain=[0.5, max(load_steps()) + 0.5]),
                 axis=alt.Axis(values=list(load_steps()), format="d", grid=False)),
@@ -56,7 +57,7 @@ def plot_progress(points, step):
         fill=alt.condition("datum.kept == 'kept'", alt.Color("questions:N", scale=scale), alt.value("white")))
     st.altair_chart((here + line + marks).properties(height=280), width="stretch")
     st.caption("Full points: the system at this step. Empty points: methods tested and not kept. "
-               "The lines cannot be compared: the questions change after step 7, the corpus at step 16.")
+               "The lines cannot be compared: the questions change after step 7, the corpus at step 16, the questions again at step 18.")
 
 
 def show_scores(points):
