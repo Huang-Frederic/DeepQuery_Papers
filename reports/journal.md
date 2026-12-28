@@ -384,3 +384,20 @@ Paired bootstrap:
 Careful: v10_plus_lsa is the best of 6 mixes compared on the same queries, so 0.946 is a bit optimistic. The `final` queries will tell.
 
 Failures: q08 (DQN) goes to rank 8, q55 (when does a CNN stop learning) is at 4, q13 (SAC) at 3, q30 (Faster R-CNN abstract) at 2.
+
+## 2026-12-23 - Threshold on the scores
+
+- Always giving 3 papers fills the list with papers that have nothing to do with the question. Now a paper is kept only if its score is at least 80% of the score of the first one, 3 papers at most (`keep_best` in `src/hybrid.py`).
+- `src/tune_threshold.py` takes the highest threshold that keeps 99% of the recall of the 3 first papers.
+
+| threshold | precision | recall | papers kept | expected paper found |
+|---|---|---|---|---|
+| none | 0.363 | 0.977 | 3.00 | 0.982 |
+| 0.75 | 0.518 | 0.977 | 2.46 | 0.982 |
+| 0.80 | 0.611 | 0.968 | 2.12 | 0.982 |
+| 0.85 | 0.731 | 0.959 | 1.79 | 0.982 |
+| 0.90 | 0.822 | 0.924 | 1.42 | 0.947 |
+
+- Cross-validated, weights and threshold chosen on the training queries: precision 0.356 to 0.572, recall 0.961 to 0.952, 2.26 papers, expected paper found in 0.969 of the cases with and without the threshold.
+- "What's CLIP?" now gives one paper, the right one. The question on neural embeddings for search keeps its three expected papers.
+- The threshold does not detect the out-of-corpus queries: 2.88 papers are kept for them. Their scores are close to each other, which could be a lead.

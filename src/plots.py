@@ -256,3 +256,24 @@ def plot_correlations(labels, scores, success):
     axes[0].invert_yaxis()
     fig.tight_layout()
     save(fig, "correlations")
+
+
+def plot_threshold(thresholds, points, chosen):
+    fig, (left, right) = plt.subplots(1, 2, figsize=(13, 4.2))
+    lines = [("expected paper found", 3, "o"), ("recall", 1, "s"), ("precision", 0, "^")]
+    for color, (label, column, marker) in zip(COLORS, lines):
+        left.plot(thresholds, [point[column] for point in points], color=color, linewidth=2, marker=marker,
+                  markersize=7, markeredgecolor="white", label=label)
+    left.legend(loc="lower left")
+    title(left, "What a threshold keeps and loses", "mean of the queries, papers taken among the 3 first")
+    right.plot(thresholds, [point[2] for point in points], color=COLORS[0], linewidth=2, marker="o",
+               markersize=7, markeredgecolor="white")
+    title(right, "Papers given to the user", "mean number per query, 3 without a threshold")
+    for ax, top in ((left, 1.05), (right, 3.2)):
+        ax.axvline(chosen, color=MUTED, linewidth=1.5, linestyle=(0, (4, 3)))
+        ax.text(chosen + 0.005, 0.04 * top, f"chosen: {chosen}", color=MUTED, fontsize=10)
+        ax.set_ylim(0, top)
+        ax.set_xlabel("threshold, share of the score of the first paper")
+        ax.grid(axis="y")
+    fig.tight_layout()
+    save(fig, "threshold")

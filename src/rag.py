@@ -1,4 +1,4 @@
-# rag v2: top papers with the hybrid search, answer from their best passages with a local llm (ollama)
+# rag v3: best papers with the hybrid search, up to 3, answer from their best passages with a local llm (ollama)
 # run from root: python src/rag.py "your question"
 
 import re
@@ -7,11 +7,10 @@ import sys
 import ollama
 
 from chunks import best_passages, load_chunk_index
-from hybrid import load_factors, load_weights, search_hybrid
+from hybrid import keep_best, load_factors, load_weights, search_hybrid
 from retrieval.index import load_model, load_papers
 
 LLM_NAME = "qwen2.5:7b"
-TOP_K = 3
 PASSAGES = 2
 
 SYSTEM_PROMPT = """You are a research assistant for AI papers.
@@ -46,7 +45,7 @@ def build_prompt(query, papers):
 
 
 def answer(query, rag):
-    results = search_hybrid(query, rag["factors"], rag["weights"], list(rag["papers"]))[:TOP_K]
+    results = keep_best(search_hybrid(query, rag["factors"], rag["weights"], list(rag["papers"])))
     papers = []
     for paper_id, score in results:
         passages = best_passages(query, rag["model"], rag["index"], rag["chunks"], paper_id, PASSAGES)

@@ -15,6 +15,8 @@ WEIGHTS_FILE = "eval/hybrid_weights.json"
 BASE = ["dense", "bm25", "keywords", "citations"]
 FACTORS = BASE + ["dense_top3", "tfidf", "lsa"]
 RRF_K = 60
+TOP_K = 3
+THRESHOLD = 0.8  # chosen by tune_threshold.py
 
 
 def load_factors(model, references="realistic_references"):
@@ -64,6 +66,10 @@ def factor_scores(query, factors, paper_ids):
 def combine(scores, weights, paper_ids):
     total = scores @ np.array(weights)
     return sorted(zip(paper_ids, total.tolist()), key=lambda item: item[1], reverse=True)
+
+
+def keep_best(results, threshold=THRESHOLD):
+    return [(paper_id, score) for paper_id, score in results[:TOP_K] if score >= threshold * results[0][1]]
 
 
 # reciprocal rank fusion: only the ranks count, no weights to tune

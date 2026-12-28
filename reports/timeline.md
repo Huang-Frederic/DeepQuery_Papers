@@ -139,4 +139,7 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 - **Learned**: a method does not have to be good alone to be useful. LSA is worse than BGE, but it fails on other questions.
 - **Learned**: the simple fusion of the ranks is bad here, because it gives the citations as much weight as the others.
 - **Weights kept**: BGE 0.4, LSA 0.2, citations 0.2, BM25 0.1, keywords 0.1.
+- **Threshold**: a paper is shown only if its score is at least 80% of the score of the first one. In cross-validation, 2.3 papers are given instead of 3, precision goes from 0.36 to 0.57, and the expected paper is found as often (0.97).
 - **Still fails**: "Explain DQN" (rank 8) and a question on when a CNN stops learning (rank 4).
+
+![Threshold](figures/test_set_v1/threshold.png)
