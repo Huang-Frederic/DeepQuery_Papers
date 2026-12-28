@@ -334,3 +334,53 @@ Paired bootstrap on the queries:
 - Weights tuned on all the `dev` queries: BGE 0.7, BM25 full text 0, keywords 0.2, citations 0.1. MRR 0.945 on these same queries, too optimistic.
 
 To do next: BM25 on the full text with a minimum weight of 0.1 and the citations limited to 0.2, with the new methods.
+
+## 2026-12-23 - New methods and limits on the weights (runs v10)
+
+- `src/keyword_search.py`: TF-IDF on the chunks, and LSA (the TF-IDF vectors reduced to 200 dimensions). `src/chunks.py`: a paper can get the mean of its 3 best chunks. `src/hybrid.py`: fusion of the ranks (RRF).
+- Limits asked for the final system: BGE, BM25 full text, keywords and citations at 0.1 or more, citations at 0.2 or less.
+- `src/tune_hybrid.py` computes the rank of every mix once, so the 16 experiments take 30 seconds. The results of v7 and v9 come back identical.
+
+Alone, 57 queries:
+
+| run | MRR | hit@1 | hit@3 | recall@3 |
+|---|---|---|---|---|
+| v3_chunks | 0.854 | 0.77 | 0.93 | 0.92 |
+| v10_dense_top3 | 0.900 | 0.84 | 0.95 | 0.94 |
+| v10_lsa | 0.796 | 0.68 | 0.88 | 0.88 |
+| v10_tfidf | 0.714 | 0.56 | 0.86 | 0.84 |
+
+Mixes, mean of 20 splits:
+
+| run | training MRR | validation MRR | range |
+|---|---|---|---|
+| v9_realistic_citations, no limits | 0.949 | 0.908 | 0.885 to 0.925 |
+| v10_limits | 0.942 | 0.911 | 0.887 to 0.939 |
+| v10_top3_instead, 3 best chunks instead of the best | 0.953 | 0.936 | 0.922 to 0.944 |
+| v10_plus_dense_top3 | 0.953 | 0.934 | 0.922 to 0.942 |
+| v10_plus_tfidf | 0.942 | 0.911 | 0.887 to 0.939 |
+| v10_plus_lsa | 0.960 | 0.946 | 0.933 to 0.955 |
+| v10_all | 0.961 | 0.941 | 0.929 to 0.952 |
+| v10_equal_weights, 7 factors, no tuning | | 0.925 | |
+| v10_rrf, 4 factors, no tuning | | 0.783 | |
+| v10_rrf_all, 7 factors, no tuning | | 0.882 | |
+
+Paired bootstrap:
+
+| comparison | difference | 95% interval |
+|---|---|---|
+| hybrid with LSA - BGE alone | +0.092 | 0.036 to 0.155 |
+| hybrid with LSA - hybrid with the limits | +0.035 | 0.010 to 0.064 |
+| hybrid with LSA - hybrid with the 3 best chunks | +0.012 | 0.001 to 0.025 |
+| hybrid with LSA - same without BM25 full text | -0.006 | -0.026 to 0.008 |
+| hybrid with LSA - same without the citations | +0.023 | -0.010 to 0.057 |
+| 3 best chunks - best chunk, BGE alone | +0.046 | 0.004 to 0.094 |
+
+- v10_plus_lsa is kept. Weights tuned on all the `dev` queries: BGE 0.4, LSA 0.2, citations 0.2, BM25 full text 0.1, keywords 0.1.
+- LSA helps because it does not fail on the same queries as BGE (correlation of the success 0.28, against 0.79 between the two versions of BGE).
+- BM25 full text at 0.1 costs nothing measurable. TF-IDF always gets a weight of 0.
+- RRF is bad because the citations count as much as the other factors. Without them it gives 0.873.
+
+Careful: v10_plus_lsa is the best of 6 mixes compared on the same queries, so 0.946 is a bit optimistic. The `final` queries will tell.
+
+Failures: q08 (DQN) goes to rank 8, q55 (when does a CNN stop learning) is at 4, q13 (SAC) at 3, q30 (Faster R-CNN abstract) at 2.

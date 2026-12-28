@@ -1,17 +1,20 @@
-# hybrid search: weighted sum of four scores, each one scaled between 0 and 1 for every query
+# hybrid search: weighted sum of several scores, each one scaled between 0 and 1 for every query
 
 import json
 from collections import Counter
 from math import log1p
 
 import numpy as np
+from scipy.stats import rankdata
 
 from chunks import load_chunk_index, search_chunks, text_to_embed
-from keyword_search import build_bm25, search_bm25
+from keyword_search import build_bm25, build_lsa, build_tfidf, search_bm25, search_lsa, search_tfidf
 from retrieval.index import load_papers
 
 WEIGHTS_FILE = "eval/hybrid_weights.json"
-FACTORS = ["dense", "bm25", "keywords", "citations"]
+BASE = ["dense", "bm25", "keywords", "citations"]
+FACTORS = BASE + ["dense_top3", "tfidf", "lsa"]
+RRF_K = 60
 
 
 def load_factors(model, references="realistic_references"):
@@ -21,7 +24,10 @@ def load_factors(model, references="realistic_references"):
 
     chunk_index, chunks = load_chunk_index()
     chunk_ids = [chunk["arxiv_id"] for chunk in chunks]
-    bm25_chunks = build_bm25([text_to_embed(chunk, titles[chunk["arxiv_id"]]) for chunk in chunks])
+    texts = [text_to_embed(chunk, titles[chunk["arxiv_id"]]) for chunk in chunks]
+    bm25_chunks = build_bm25(texts)
+    vectorizer, tfidf = build_tfidf(texts)
+    svd, reduced = build_lsa(tfidf)
     bm25_keywords = build_bm25([
         paper["title"] + ". " + paper["abstract"] + " " + " ".join(paper["keywords"]) for paper in papers
     ])
@@ -34,6 +40,9 @@ def load_factors(model, references="realistic_references"):
         "bm25": lambda query: search_bm25(query, bm25_chunks, chunk_ids),
         "keywords": lambda query: search_bm25(query, bm25_keywords, paper_ids),
         "citations": lambda query: citations,
+        "dense_top3": lambda query: search_chunks(query, model, chunk_index, chunks, top=3),
+        "tfidf": lambda query: search_tfidf(query, vectorizer, tfidf, chunk_ids),
+        "lsa": lambda query: search_lsa(query, vectorizer, svd, reduced, chunk_ids),
     }
 
 
@@ -57,10 +66,17 @@ def combine(scores, weights, paper_ids):
     return sorted(zip(paper_ids, total.tolist()), key=lambda item: item[1], reverse=True)
 
 
+# reciprocal rank fusion: only the ranks count, no weights to tune
+def fuse_ranks(scores, names, paper_ids):
+    columns = [FACTORS.index(name) for name in names]
+    total = (1 / (RRF_K + rankdata(-scores[:, columns], method="max", axis=0))).sum(axis=1)
+    return sorted(zip(paper_ids, total.tolist()), key=lambda item: item[1], reverse=True)
+
+
 def load_weights():
     with open(WEIGHTS_FILE) as f:
         weights = json.load(f)
-    return [weights[name] for name in FACTORS]
+    return [weights.get(name, 0) for name in FACTORS]
 
 
 def search_hybrid(query, factors, weights, paper_ids):

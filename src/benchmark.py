@@ -7,11 +7,11 @@ import numpy as np
 from scipy.stats import spearmanr
 
 from evaluate import load_queries, out_of_corpus_scores, rank_queries, save_run
-from hybrid import FACTORS, factor_scores, load_factors
+from hybrid import factor_scores, load_factors
 from keyword_search import build_bm25, search_bm25
 from plots import plot_all, plot_correlations
 from retrieval.index import MODEL_NAME, QUERY_INSTRUCTION, load_index, load_model, load_papers, search
-from tune_hybrid import cross_validate
+from tune_hybrid import FINAL, FINAL_NAMES, LIMITS, cross_validate, rank_table, weight_grid
 
 
 def random_rank_probabilities(queries, corpus_size):
@@ -76,6 +76,24 @@ if __name__ == "__main__":
             "model": "BM25",
             "instruction": "",
         },
+        "v10_dense_top3": {
+            "label": "Full text, 3 best chunks (BGE)",
+            "search": factors["dense_top3"],
+            "model": MODEL_NAME,
+            "instruction": "",
+        },
+        "v10_tfidf": {
+            "label": "Full text (TF-IDF)",
+            "search": factors["tfidf"],
+            "model": "TF-IDF",
+            "instruction": "",
+        },
+        "v10_lsa": {
+            "label": "Full text (LSA)",
+            "search": factors["lsa"],
+            "model": "LSA",
+            "instruction": "",
+        },
     }
 
     results, out_of_corpus = {}, {}
@@ -91,10 +109,11 @@ if __name__ == "__main__":
     searches = [method["search"] for method in methods.values()]
     plot_correlations(list(results), score_correlations(scored, searches, paper_ids), success)
 
-    print("\nv9_realistic_citations")
+    print("\n" + FINAL)
     scores = {q["id"]: factor_scores(q["query"], factors, paper_ids) for q in scored}
-    rows, _ = cross_validate(scored, scores, FACTORS, paper_ids)
-    save_run("v9_realistic_citations", rows, MODEL_NAME + " + BM25", "", len(ids), "5-fold cross-validation")
+    grid = weight_grid(FINAL_NAMES, LIMITS)
+    rows, _ = cross_validate(scored, scores, rank_table(scored, scores, grid, paper_ids), grid, paper_ids)
+    save_run(FINAL, rows, MODEL_NAME + " + BM25", "", len(ids), "5-fold cross-validation")
     results["Hybrid (cross-validated)"] = rows
 
     plot_all(results, random_rank_probabilities(queries, len(ids)), out_of_corpus)

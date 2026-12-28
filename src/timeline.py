@@ -18,6 +18,8 @@ OLD_STEPS = [
 ]
 NEW_STEPS = OLD_STEPS[1:] + [
     ("v9_realistic_citations", "8. Realistic citations"),
+    ("v10_limits", "9. Limits on the weights"),
+    ("v10_plus_lsa", "9. LSA added"),
 ]
 
 

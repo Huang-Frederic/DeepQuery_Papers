@@ -102,13 +102,17 @@ def load_chunk_index():
     return faiss.read_index(CHUNKS_INDEX), chunks
 
 
-def search_chunks(query, model, index, chunks):
+# score of a paper = mean of its best chunks
+def search_chunks(query, model, index, chunks, top=1):
     vector = model.encode([query], normalize_embeddings=True)
     scores, positions = index.search(vector, len(chunks))
     best = {}
     for score, position in zip(scores[0], positions[0]):
-        best.setdefault(chunks[position]["arxiv_id"], float(score))
-    return list(best.items())
+        found = best.setdefault(chunks[position]["arxiv_id"], [])
+        if len(found) < top:
+            found.append(float(score))
+    return sorted(((paper_id, sum(found) / len(found)) for paper_id, found in best.items()),
+                  key=lambda item: item[1], reverse=True)
 
 
 def best_passages(query, model, index, chunks, paper_id, k):

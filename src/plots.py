@@ -13,7 +13,7 @@ from evaluate import hit_at, mean_reciprocal_rank
 
 FIGURES_DIR = "reports/figures"
 RESULTS_DIR = FIGURES_DIR + "/test_set_v1"
-COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"]
+COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#666666"]
 INK, MUTED, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 RANK_COLORS = ["#cce3fd", "#84b9f3", "#257de0", "#0e3d7e"]
 MAX_K = 10
@@ -195,7 +195,7 @@ def plot_all(results, random_probabilities, out_of_corpus):
     print("\ncharts saved in", RESULTS_DIR)
 
 
-# the columns of grid follow FACTORS: dense, bm25, keywords, citations
+# the columns of grid follow BASE: dense, bm25, keywords, citations
 def plot_weights(grid, mrr):
     fig, ax = plt.subplots(figsize=(8, 6))
     cells = [(bm25, keywords, value) for (dense, bm25, keywords, citations), value in zip(grid, mrr) if citations == 0]

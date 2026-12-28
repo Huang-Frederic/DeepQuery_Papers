@@ -28,6 +28,8 @@ From step 7, everything is measured on the 57 tuning questions of the new test s
 | 4 | BM25 on the full text | 0.770 | 0.67 | 0.86 |
 | 5 | Hybrid, random citations | 0.904 | 0.84 | 0.96 |
 | 8 | Hybrid, realistic citations | 0.908 | 0.84 | 0.98 |
+| 9 | Hybrid, limits on the weights | 0.911 | 0.81 | 0.96 |
+| 9 | Hybrid, LSA added | 0.946 | 0.93 | 0.96 |
 
 The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from the first split.
 
@@ -112,3 +114,29 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 - **Weights kept**: BGE 0.7, BM25 full text 0, keywords 0.2, citations 0.1.
 
 ![Effect of the citations](figures/test_set_v1/citation_weight.png)
+
+- **Commits**: `c84e68a`, `1ae0e66`.
+
+## Step 9 - New methods, limits and threshold
+
+- **Change**: three new ways to score a paper. TF-IDF and LSA on the full text, and BGE with the mean of the 3 best chunks instead of the best one.
+- **Change**: limits on the weights. BGE, BM25, keywords and citations always count for at least 0.1, and the citations for 0.2 at most.
+
+| Method | Training MRR | Validation MRR |
+|---|---|---|
+| TF-IDF alone | | 0.714 |
+| LSA alone | | 0.796 |
+| BGE alone, best chunk | | 0.854 |
+| BGE alone, 3 best chunks | | 0.900 |
+| Fusion of the ranks (RRF), 4 factors | | 0.783 |
+| Hybrid with the limits | 0.942 | 0.911 |
+| Hybrid + TF-IDF | 0.942 | 0.911 |
+| Hybrid + BGE 3 best chunks | 0.953 | 0.934 |
+| **Hybrid + LSA** | **0.960** | **0.946** |
+| Hybrid + the three | 0.961 | 0.941 |
+
+- **Result**: the hybrid with LSA is better than BGE alone by 0.092, 95% interval 0.036 to 0.155.
+- **Learned**: a method does not have to be good alone to be useful. LSA is worse than BGE, but it fails on other questions.
+- **Learned**: the simple fusion of the ranks is bad here, because it gives the citations as much weight as the others.
+- **Weights kept**: BGE 0.4, LSA 0.2, citations 0.2, BM25 0.1, keywords 0.1.
+- **Still fails**: "Explain DQN" (rank 8) and a question on when a CNN stops learning (rank 4).

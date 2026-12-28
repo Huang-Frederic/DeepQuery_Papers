@@ -4,12 +4,12 @@
 import csv
 import json
 import random
-from itertools import product
+from itertools import combinations
 
 import numpy as np
 
 from evaluate import DETAILS_DIR, load_queries, mean_reciprocal_rank, rank_queries, save_run
-from hybrid import FACTORS, WEIGHTS_FILE, combine, factor_scores, load_factors
+from hybrid import BASE, FACTORS, WEIGHTS_FILE, combine, factor_scores, fuse_ranks, load_factors
 from plots import plot_citation_weight, plot_weights
 from retrieval.index import MODEL_NAME, load_model, load_papers
 
@@ -17,17 +17,22 @@ FOLDS = 5
 STEP = 0.1
 REPEATS = 20
 SHUFFLES = 100
+FINAL = "v10_plus_lsa"
+FINAL_NAMES = BASE + ["lsa"]
+LIMITS = {"dense": (0.1, 1), "bm25": (0.1, 1), "keywords": (0.1, 1), "citations": (0.1, 0.2)}
 TUNING_FILE = DETAILS_DIR + "/tuning.csv"
 GROUPS = {"test_set_v0": "Old queries", "random_paper": "New, random papers", "famous_paper": "New, famous papers"}
 
 
-def weight_grid(names):
+# every way to share 10 steps of 0.1 between the factors
+def weight_grid(names, limits={}):
     steps = round(1 / STEP)
     grid = []
-    for parts in product(range(steps + 1), repeat=len(FACTORS)):
-        unused = [part for part, name in zip(parts, FACTORS) if name not in names]
-        if sum(parts) == steps and not any(unused):
-            grid.append([part / steps for part in parts])
+    for bars in combinations(range(steps + len(names) - 1), len(names) - 1):
+        edges = [-1, *bars, steps + len(names) - 1]
+        weights = {name: (edges[i + 1] - edges[i] - 1) / steps for i, name in enumerate(names)}
+        if all(low <= weights[name] <= high for name, (low, high) in limits.items() if name in names):
+            grid.append([weights.get(name, 0) for name in FACTORS])
     return np.array(grid)
 
 
@@ -44,8 +49,12 @@ def reciprocal_ranks(q, scores, grid, paper_ids):
     return 1 / np.min(ranks, axis=0)
 
 
-def best_weights(queries, scores, grid, paper_ids):
-    mrr = np.mean([reciprocal_ranks(q, scores, grid, paper_ids) for q in queries], axis=0)
+def rank_table(queries, scores, grid, paper_ids):
+    return {q["id"]: reciprocal_ranks(q, scores, grid, paper_ids) for q in queries}
+
+
+def best_weights(queries, table, grid):
+    mrr = np.mean([table[q["id"]] for q in queries], axis=0)
     return grid[mrr >= mrr.max() - 1e-9].mean(axis=0)
 
 
@@ -54,12 +63,11 @@ def rank_with(queries, scores, weights, paper_ids):
     return rank_queries(queries, lambda query: combine(scores[ids[query]], weights, paper_ids))
 
 
-def cross_validate(queries, scores, names, paper_ids, seed=0):
-    grid = weight_grid(names)
+def cross_validate(queries, scores, table, grid, paper_ids, seed=0):
     rows, fold_weights = [], []
     for test in make_folds(queries, seed):
         train = [q for q in queries if q not in test]
-        weights = best_weights(train, scores, grid, paper_ids)
+        weights = best_weights(train, table, grid)
         fold_weights.append(weights)
         rows += rank_with(test, scores, weights, paper_ids)
     return sorted(rows, key=lambda row: row["id"]), fold_weights
@@ -95,8 +103,12 @@ def shuffle_citations(scores, seed):
     return shuffled
 
 
-def citation_curve(queries, scores, others, steps, paper_ids):
-    mixes = np.array([[*(np.array(others) * (1 - step)), step] for step in steps])
+def citation_curve(queries, scores, weights, steps, paper_ids):
+    column = FACTORS.index("citations")
+    others = np.array(weights)
+    others[column] = 0
+    mixes = np.outer(1 - steps, others / others.sum())
+    mixes[:, column] = steps
     return np.mean([reciprocal_ranks(q, scores, mixes, paper_ids) for q in queries], axis=0)
 
 
@@ -114,60 +126,75 @@ if __name__ == "__main__":
         all_scores[field] = {q["id"]: factor_scores(q["query"], factors, paper_ids) for q in queries}
     random_scores, realistic_scores = all_scores.values()
 
-    experiments = {"v7_hybrid": (random_scores, FACTORS), "v9_realistic_citations": (realistic_scores, FACTORS)}
-    for removed in FACTORS:
-        experiments["v9_without_" + removed] = (realistic_scores, [name for name in FACTORS if name != removed])
+    experiments = {
+        "v7_hybrid": (random_scores, BASE, {}),
+        "v9_realistic_citations": (realistic_scores, BASE, {}),
+    }
+    for removed in BASE:
+        experiments["v9_without_" + removed] = (realistic_scores, [name for name in BASE if name != removed], {})
+    experiments["v10_limits"] = (realistic_scores, BASE, LIMITS)
+    experiments["v10_top3_instead"] = (realistic_scores, ["dense_top3"] + BASE[1:], LIMITS)
+    for added in ("dense_top3", "tfidf", "lsa"):
+        experiments["v10_plus_" + added] = (realistic_scores, BASE + [added], LIMITS)
+    experiments["v10_all"] = (realistic_scores, FACTORS, LIMITS)
+
     tuning = []
-    for run_name, (scores, names) in experiments.items():
+    for run_name, (scores, names, limits) in experiments.items():
         print("\n" + run_name)
-        rows, fold_weights = cross_validate(queries, scores, names, paper_ids)
+        grid = weight_grid(names, limits)
+        table = rank_table(queries, scores, grid, paper_ids)
+        rows, _ = cross_validate(queries, scores, table, grid, paper_ids)
         save_run(run_name, rows, MODEL_NAME + " + BM25", "", len(paper_ids), "5-fold cross-validation")
-        for weights in fold_weights:
-            print("fold weights:", show(weights))
         repeats, train = [], []
         for seed in range(REPEATS):
-            rows, fold_weights = cross_validate(queries, scores, names, paper_ids, seed)
+            rows, fold_weights = cross_validate(queries, scores, table, grid, paper_ids, seed)
             lines = tuning_rows(run_name, seed, queries, scores, rows, fold_weights, paper_ids)
             repeats.append(mean_reciprocal_rank(rows))
             train += [line["train_mrr"] for line in lines]
             tuning += lines
         print(f"{REPEATS} random splits: mean MRR={np.mean(repeats):.3f}, {min(repeats):.3f} to {max(repeats):.3f}")
         print(f"on the training queries: mean MRR={np.mean(train):.3f}")
+        print("tuned on all the queries:", show(best_weights(queries, table, grid)))
     save_tuning(tuning)
 
     scores = realistic_scores
-    print("\nv9_equal_weights")
-    rows = rank_with(queries, scores, [1 / len(FACTORS)] * len(FACTORS), paper_ids)
-    save_run("v9_equal_weights", rows, MODEL_NAME + " + BM25", "", len(paper_ids), "no tuning")
+    ids = {q["query"]: q["id"] for q in queries}
+    for run_name, names in {"v9_equal_weights": BASE, "v10_equal_weights": FACTORS}.items():
+        print("\n" + run_name)
+        weights = [1 / len(names) if name in names else 0 for name in FACTORS]
+        save_run(run_name, rank_with(queries, scores, weights, paper_ids), MODEL_NAME + " + BM25", "", len(paper_ids), "no tuning")
+    for run_name, names in {"v10_rrf": BASE, "v10_rrf_all": FACTORS}.items():
+        print("\n" + run_name)
+        rows = rank_queries(queries, lambda query: fuse_ranks(scores[ids[query]], names, paper_ids))
+        save_run(run_name, rows, MODEL_NAME + " + BM25", "", len(paper_ids), "fusion of the ranks, no tuning")
 
-    grid = weight_grid(FACTORS)
-    final = best_weights(queries, scores, grid, paper_ids)
+    _, names, limits = experiments[FINAL]
+    grid = weight_grid(names, limits)
+    final = best_weights(queries, rank_table(queries, scores, grid, paper_ids), grid)
     final_mrr = mean_reciprocal_rank(rank_with(queries, scores, final, paper_ids))
-    print("\nfinal weights, tuned on all the queries:", show(final))
+    print("\nfinal weights,", FINAL, "tuned on all the queries:", show(final))
     print(f"MRR on the same queries (optimistic): {final_mrr:.3f}")
     with open(WEIGHTS_FILE, "w") as f:
         json.dump({name: round(float(w), 3) for name, w in zip(FACTORS, final)}, f, indent=2)
         f.write("\n")
 
-    tuned, validated = [], []
+    grid = weight_grid(BASE)
+    validated = []
     for seed in range(SHUFFLES):
         shuffled = shuffle_citations(scores, seed)
-        weights = best_weights(queries, shuffled, grid, paper_ids)
-        tuned.append(mean_reciprocal_rank(rank_with(queries, shuffled, weights, paper_ids)))
-        validated.append(mean_reciprocal_rank(cross_validate(queries, shuffled, FACTORS, paper_ids)[0]))
-    print(f"\n{SHUFFLES} random citations, tuned on all the queries: "
-          f"mean MRR={np.mean(tuned):.3f}, {min(tuned):.3f} to {max(tuned):.3f}")
-    print(f"same, cross-validated: mean MRR={np.mean(validated):.3f}, {min(validated):.3f} to {max(validated):.3f}")
+        table = rank_table(queries, shuffled, grid, paper_ids)
+        validated.append(mean_reciprocal_rank(cross_validate(queries, shuffled, table, grid, paper_ids)[0]))
+    print(f"\n{SHUFFLES} random citations, cross-validated: "
+          f"mean MRR={np.mean(validated):.3f}, {min(validated):.3f} to {max(validated):.3f}")
 
-    grid_mrr = np.mean([reciprocal_ranks(q, scores, grid, paper_ids) for q in queries], axis=0)
-    plot_weights(grid, grid_mrr)
+    table = rank_table(queries, scores, grid, paper_ids)
+    plot_weights(grid[:, :len(BASE)], np.mean(list(table.values()), axis=0))
 
-    others = final[:3] / final[:3].sum()
     steps = np.linspace(0, 1, 21)
     plot_citation_weight(steps, {
-        "Realistic": citation_curve(queries, realistic_scores, others, steps, paper_ids),
-        "Random": citation_curve(queries, random_scores, others, steps, paper_ids),
+        "Realistic": citation_curve(queries, realistic_scores, final, steps, paper_ids),
+        "Random": citation_curve(queries, random_scores, final, steps, paper_ids),
     }, {
-        label: citation_curve([q for q in queries if q["origin"] == origin], realistic_scores, others, steps, paper_ids)
+        label: citation_curve([q for q in queries if q["origin"] == origin], realistic_scores, final, steps, paper_ids)
         for origin, label in GROUPS.items()
     })
