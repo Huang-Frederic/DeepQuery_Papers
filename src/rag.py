@@ -44,22 +44,39 @@ def build_prompt(query, papers):
     return text + "Question: " + query
 
 
-def answer(query, rag):
-    results = keep_best(search_hybrid(query, rag["factors"], rag["weights"], list(rag["papers"])))
+def read_passages(query, results, rag):
     papers = []
     for paper_id, score in results:
         passages = best_passages(query, rag["model"], rag["index"], rag["chunks"], paper_id, PASSAGES)
         papers.append((rag["papers"][paper_id], passages))
+    return papers
 
-    response = ollama.chat(
+
+def call_llm(query, papers, stream=False):
+    return ollama.chat(
         model=LLM_NAME,
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": build_prompt(query, papers)},
         ],
         options={"temperature": 0, "seed": 0, "num_ctx": 8192},  # default ctx may cut the prompt
+        stream=stream,
     )
-    return response["message"]["content"], results, response["prompt_eval_count"]
+
+
+def ask_llm(query, papers):
+    response = call_llm(query, papers)
+    return response["message"]["content"], response["prompt_eval_count"]
+
+
+def answer(query, rag):
+    results = keep_best(search_hybrid(query, rag["factors"], rag["weights"], list(rag["papers"])))
+    text, prompt_tokens = ask_llm(query, read_passages(query, results, rag))
+    return text, results, prompt_tokens
+
+
+def refused(text):
+    return text.strip().lower().replace("’", "'").startswith("i don't know")
 
 
 def check_citations(text, results):

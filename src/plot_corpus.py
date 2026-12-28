@@ -61,11 +61,15 @@ def plot_citations(counts, name):
     save(fig, name, FIGURES_DIR)
 
 
-def plot_map(papers, citations, field, name):
+def map_positions():
     index, ids = load_index()
     points = TSNE(metric="cosine", init="pca", perplexity=20, random_state=0).fit_transform(
         index.reconstruct_n(0, len(ids)))
-    position = dict(zip(ids, points))
+    return dict(zip(ids, points))
+
+
+def plot_map(papers, citations, field, name):
+    position = map_positions()
 
     fig, ax = plt.subplots(figsize=(12, 9))
     links = [(position[p["arxiv_id"]], position[ref]) for p in papers for ref in p[field]]

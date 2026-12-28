@@ -4,13 +4,9 @@
 import csv
 
 from evaluate import DETAILS_DIR, load_queries
-from rag import answer, check_citations, load_rag
+from rag import answer, check_citations, load_rag, refused
 
 ANSWERS_FILE = DETAILS_DIR + "/v8_answers.csv"
-
-
-def refused(text):
-    return text.lower().replace("’", "'").startswith("i don't know")
 
 
 if __name__ == "__main__":

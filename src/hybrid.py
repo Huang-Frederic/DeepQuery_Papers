@@ -68,8 +68,8 @@ def combine(scores, weights, paper_ids):
     return sorted(zip(paper_ids, total.tolist()), key=lambda item: item[1], reverse=True)
 
 
-def keep_best(results, threshold=THRESHOLD):
-    return [(paper_id, score) for paper_id, score in results[:TOP_K] if score >= threshold * results[0][1]]
+def keep_best(results, threshold=THRESHOLD, top_k=TOP_K):
+    return [(paper_id, score) for paper_id, score in results[:top_k] if score >= threshold * results[0][1]]
 
 
 # reciprocal rank fusion: only the ranks count, no weights to tune
