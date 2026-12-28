@@ -225,3 +225,17 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 ![Embedding models](figures/test_set_v1/embedders.png)
 
 - **Commit**: `609300a`.
+
+## Step 14 - The answers checked again
+
+- **Change**: nothing in the system. The 65 tuning questions go through the whole RAG, search and answer.
+- **Why**: the answers had not been checked since the new weights and the threshold.
+
+| Check | Step 6, 30 questions | Now, 65 questions |
+|---|---|---|
+| Invented citations | 0 / 30 | 0 / 65 |
+| Questions answered, when the corpus has the paper | 19 / 27 | 43 / 57 |
+| Answers that cite an expected paper | 18 / 19 | 42 / 43 |
+| Questions out of the corpus refused | 2 / 3 | 7 / 8 |
+
+- **Learned**: the weak part is now the LLM. It refuses 14 questions with the right paper in front of it, and 5 of them are pasted abstracts, which are not questions.

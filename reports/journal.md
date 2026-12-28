@@ -508,3 +508,24 @@ Failure on the way: Qwen3 needed more than 5 minutes for 64 chunks. Its weights 
 - `src/rag.py` is cut in smaller functions so that the interface can show the papers before the answer.
 - Tested with odd questions, an empty question, the local model stopped, an invented citation, every method off, and every step of the history. One bug found and fixed: with every method off, the switch of the expert mode disappeared.
 - The server only listens on this computer (`.streamlit/config.toml`), by default Streamlit opens it to the whole network. Its usage statistics are off.
+
+## 2026-12-28 - Answers of the LLM checked again
+
+- `src/check_answers.py` on the 65 `dev` queries, with the current search and threshold. Same LLM and same instructions as on 2026-12-23. Every answer is in `reports/details/test_set_v1/v8_answers.csv`.
+
+| check | 2026-12-23, 30 queries | now, 65 queries |
+|---|---|---|
+| answers citing an id that was not given | 0 / 30 | 0 / 65 |
+| answered, among the queries with an expected paper | 19 / 27 | 43 / 57 |
+| cite an expected paper, among the answered | 18 / 19 | 42 / 43 |
+| out-of-corpus queries refused | 2 / 3 | 7 / 8 |
+
+These are automatic checks, plus a reading of all the failures and of 7 of the other answers. They do not say if an answer is fully right.
+
+Failures:
+- 14 wrong refusals, all with an expected paper among the ones given. 5 are pasted abstracts ("find similar papers"), which are not questions. In the 9 others the model often says "I don't know", then gives a part of the answer (q05, q17, q74, q78).
+- q71: it refuses because BERT "does not specify needing only one extra layer", but the abstract of BERT says "just one additional output layer".
+- q23 (molecules, out of corpus): still answered from general knowledge, with two citations that are not about it.
+- q08 (DQN): the Atari paper is not given, so the answer cites A3C.
+
+The search is no longer the weak part, the LLM is: it finds the paper first for 53 queries out of 57, and answers 43.
