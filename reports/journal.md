@@ -547,3 +547,17 @@ The search is no longer the weak part, the LLM is: it finds the paper first for 
 - Price: the answers are longer (109 words on average, 90 before) and 25 of them now say what the papers do not cover, 2 before.
 - Still refused: q03, q05, q38, q55, q78. For q05 and q78 the model says that the paper does not answer, and it does.
 - q29 (Self-RAG abstract): the model gives the id of the RAG paper to the pasted paper. The check does not see it, because this id was given.
+
+## 2026-12-28 - Corpus v2, 1028 papers
+
+- Why: 53 questions out of 57 already have the right paper first, so 212 papers are too easy to compare the methods. More papers = more wrong papers that look right.
+- The 212 papers stay, plus 816 random ones: 17 more per topic and per year, 2013 to 2024, same categories, `src/data/extend_corpus.py` (seed 1). 257 papers per topic. The ids are frozen in `eval/corpus_v2.json`.
+- The fetch scripts only ask for what is new. The real citation counts of the 212 first papers did not move.
+- The fictive references are drawn again on the 1028 papers, random and realistic. Realistic: median 4 citations received, the most cited are BERT (63), ViT (56) and YOLO (55). 4 papers could not get all their citations, because too few papers are newer.
+- Full text: 857 papers in HTML from ar5iv, 170 in PDF, 1 without any (1505.01065, the proceedings of a workshop, only its abstract is indexed).
+
+Problems on the way:
+- `export.arxiv.org` now refuses the scripts that take PDFs (403). The download was stopped, and the script uses the public arXiv dataset instead, the source that arXiv gives for this.
+- 2 PDFs are encrypted, `pypdf` needs `cryptography` to read them.
+- ar5iv answers with an empty page when the conversion fails. Two papers had no text because of it, the script now takes the PDF when the page has less than 2 paragraphs.
+- A few papers are written in French, Russian or Portuguese. They were drawn like the others, so they stay.

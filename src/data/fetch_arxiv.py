@@ -1,4 +1,4 @@
-# metadata of the papers listed in eval/corpus_v1.json
+# metadata of the papers listed in eval/corpus_v2.json, the ones already in papers.jsonl are kept
 # run from root: python src/data/fetch_arxiv.py
 
 import json
@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 import arxiv
 import requests
 
-CORPUS_FILE = "eval/corpus_v1.json"
+CORPUS_FILE = "eval/corpus_v2.json"
 OUTPUT_FILE = "data/raw/papers.jsonl"
 
 # arXiv blocks /api/query by IP when its robot detection triggers (HTTP 403),
@@ -22,7 +22,7 @@ OAI_NS = {"arxiv": "http://arxiv.org/OAI/arXiv/", "oai": "http://www.openarchive
 # arXiv asks for one request every 3 seconds
 REQUEST_DELAY = 3
 API_PAGE = 100
-USER_AGENT = "DeepQuery_Papers/0.1 (ESGI NLP course project; corpus builder)"
+USER_AGENT = "arxiv-corpus-builder/0.1"
 
 
 def clean(text):
@@ -130,10 +130,10 @@ def fetch_via_oai(all_ids):
     return results
 
 
-def fetch_papers(corpus):
+def fetch_papers(corpus, known):
     all_ids = []
     for topic in corpus:
-        all_ids += corpus[topic]
+        all_ids += [paper_id for paper_id in corpus[topic] if paper_id not in known]
 
     print("Fetching", len(all_ids), "papers from the arXiv API...")
     try:
@@ -152,6 +152,9 @@ def fetch_papers(corpus):
     papers = []
     for topic in corpus:
         for paper_id in corpus[topic]:
+            if paper_id in known:
+                papers.append(known[paper_id])
+                continue
             if paper_id not in results:
                 print("WARNING: paper not found on arXiv:", paper_id)
                 continue
@@ -164,7 +167,11 @@ def fetch_papers(corpus):
 if __name__ == "__main__":
     with open(CORPUS_FILE) as f:
         corpus = json.load(f)
-    papers = fetch_papers(corpus)
+    known = {}
+    if os.path.exists(OUTPUT_FILE):
+        with open(OUTPUT_FILE, encoding="utf-8") as f:
+            known = {paper["arxiv_id"]: paper for paper in map(json.loads, f)}
+    papers = fetch_papers(corpus, known)
 
     os.makedirs(os.path.dirname(OUTPUT_FILE), exist_ok=True)
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:

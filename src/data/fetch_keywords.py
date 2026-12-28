@@ -1,4 +1,4 @@
-# adds the OpenAlex keywords to data/raw/papers.jsonl
+# adds the OpenAlex keywords to data/raw/papers.jsonl, for the papers that do not have them yet
 # run from root, after fetch_arxiv.py: python src/data/fetch_keywords.py
 
 import json
@@ -28,6 +28,8 @@ if __name__ == "__main__":
     retries = Retry(total=5, backoff_factor=1, status_forcelist=[429, 500, 502, 503])
     session.mount("https://", HTTPAdapter(max_retries=retries))
     for paper in papers:
+        if "keywords" in paper:
+            continue
         paper["keywords"] = fetch_keywords(session, paper["arxiv_id"])
         time.sleep(0.1)
 

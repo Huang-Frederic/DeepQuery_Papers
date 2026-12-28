@@ -8,8 +8,9 @@ import xml.etree.ElementTree as ET
 
 import requests
 
-from fetch_arxiv import CORPUS_FILE, OAI_NS, OAI_URL, REQUEST_DELAY, USER_AGENT
+from fetch_arxiv import OAI_NS, OAI_URL, REQUEST_DELAY, USER_AGENT
 
+CORPUS_FILE = "eval/corpus_v1.json"
 THEMES = {
     "nlp": "cs.CL",
     "rag": "cs.IR",
