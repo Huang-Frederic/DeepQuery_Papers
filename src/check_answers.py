@@ -1,5 +1,5 @@
 # automatic checks on the generated answers: citations and "I don't know"
-# run from root, about 30 minutes: python src/check_answers.py <run_name>
+# run from root, about 30 minutes: python src/check_answers.py <run_name> [split]
 
 import csv
 import sys
@@ -10,8 +10,9 @@ from rag import answer, check_citations, load_rag, refused
 
 if __name__ == "__main__":
     rag = load_rag()
+    split = sys.argv[2] if len(sys.argv) > 2 else "dev"
     rows = []
-    for q in load_queries():
+    for q in load_queries(split):
         text, results, prompt_tokens = answer(q["query"], rag)
         cited, invented = check_citations(text, results)
         rows.append({
