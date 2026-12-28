@@ -1,12 +1,11 @@
 # automatic checks on the generated answers: citations and "I don't know"
-# run from root, about 10 minutes: python src/check_answers.py
+# run from root, about 30 minutes: python src/check_answers.py <run_name>
 
 import csv
+import sys
 
 from evaluate import DETAILS_DIR, load_queries
 from rag import answer, check_citations, load_rag, refused
-
-ANSWERS_FILE = DETAILS_DIR + "/v8_answers.csv"
 
 
 if __name__ == "__main__":
@@ -28,7 +27,7 @@ if __name__ == "__main__":
         })
         print(q["id"], "refused" if rows[-1]["refused"] else "cited " + rows[-1]["cited"], flush=True)
 
-    with open(ANSWERS_FILE, "w", newline="", encoding="utf-8") as f:
+    with open(f"{DETAILS_DIR}/{sys.argv[1]}.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)

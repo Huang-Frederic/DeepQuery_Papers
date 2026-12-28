@@ -16,8 +16,17 @@ PASSAGES = 2
 SYSTEM_PROMPT = """You are a research assistant for AI papers.
 Answer the question using only the papers given below.
 Cite every paper you use with its arXiv id in square brackets, like [1810.04805].
-If the papers don't answer the question, reply exactly: I don't know.
+If the papers answer only a part of the question, give this part, then say what is missing.
+If no paper is about the subject of the question, reply exactly: I don't know.
 Keep the answer short (5 sentences max)."""
+
+SIMILAR_PROMPT = """You are a research assistant for AI papers.
+The user gives the abstract of a paper, called "your paper", and looks for similar papers.
+For each paper below, say in one sentence what it has in common with your paper and how it differs.
+If the link is weak, say it. Cite every paper below with its arXiv id in square brackets, like [1810.04805].
+Never give an id to your paper."""
+
+ABSTRACT_WORDS = 80  # a longer text without a question mark is a pasted abstract
 
 
 def load_rag():
@@ -33,6 +42,10 @@ def load_rag():
     }
 
 
+def is_abstract(query):
+    return len(query.split()) >= ABSTRACT_WORDS and "?" not in query
+
+
 def build_prompt(query, papers):
     text = "Papers:\n\n"
     for paper, passages in papers:
@@ -41,7 +54,7 @@ def build_prompt(query, papers):
         for passage in passages:
             text += passage["section"] + ": " + passage["text"] + "\n"
         text += "\n"
-    return text + "Question: " + query
+    return text + ("Abstract of the user: " if is_abstract(query) else "Question: ") + query
 
 
 def read_passages(query, results, rag):
@@ -56,7 +69,7 @@ def call_llm(query, papers, stream=False):
     return ollama.chat(
         model=LLM_NAME,
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": SIMILAR_PROMPT if is_abstract(query) else SYSTEM_PROMPT},
             {"role": "user", "content": build_prompt(query, papers)},
         ],
         options={"temperature": 0, "seed": 0, "num_ctx": 8192},  # default ctx may cut the prompt

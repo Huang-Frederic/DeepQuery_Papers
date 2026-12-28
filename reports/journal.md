@@ -529,3 +529,21 @@ Failures:
 - q08 (DQN): the Atari paper is not given, so the answer cites A3C.
 
 The search is no longer the weak part, the LLM is: it finds the paper first for 53 queries out of 57, and answers 43.
+
+## 2026-12-28 - New instructions for the LLM (run v14_answers)
+
+- The LLM refused 14 questions with the right paper in front of it. Two changes in `src/rag.py`, nothing else moves: same model, same papers, same passages.
+- Questions: "If the papers answer only a part of the question, give this part, then say what is missing."
+- Pasted abstracts (80 words or more, no question mark) get their own instructions: compare each paper found with the abstract, in one sentence.
+
+| check, 65 `dev` queries | before | after |
+|---|---|---|
+| answered, among the 57 with an expected paper | 43 | 52 |
+| cite an expected paper, among the answered | 42 / 43 | 51 / 52 |
+| out-of-corpus queries refused | 7 / 8 | 8 / 8 |
+| answers with an invented id | 0 | 0 |
+
+- Three versions were tried, chosen on these same `dev` queries, so the gain is optimistic. The `final` queries will tell. Another version ("answer with what the paper says, even if it is only a part") fixed only 1 real question out of 9 and the 5 abstracts.
+- Price: the answers are longer (109 words on average, 90 before) and 25 of them now say what the papers do not cover, 2 before.
+- Still refused: q03, q05, q38, q55, q78. For q05 and q78 the model says that the paper does not answer, and it does.
+- q29 (Self-RAG abstract): the model gives the id of the RAG paper to the pasted paper. The check does not see it, because this id was given.

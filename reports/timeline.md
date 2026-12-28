@@ -239,3 +239,17 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 | Questions out of the corpus refused | 2 / 3 | 7 / 8 |
 
 - **Learned**: the weak part is now the LLM. It refuses 14 questions with the right paper in front of it, and 5 of them are pasted abstracts, which are not questions.
+
+## Step 15 - Better instructions for the LLM
+
+- **Change**: the LLM gives the part of the answer it has instead of refusing. A pasted abstract is compared with the papers found.
+- **Why**: at step 14 it refused 14 questions with the right paper in front of it.
+
+| Check, 65 questions | Before | After |
+|---|---|---|
+| Questions answered, when the corpus has the paper | 43 / 57 | 52 / 57 |
+| Answers that cite an expected paper | 42 / 43 | 51 / 52 |
+| Questions out of the corpus refused | 7 / 8 | 8 / 8 |
+| Invented citations | 0 | 0 |
+
+- **Learned**: two sentences in the instructions help more than any new search method at this point. The price is longer answers, that often say what is missing.
