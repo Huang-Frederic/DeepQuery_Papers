@@ -592,3 +592,21 @@ Problems on the way:
 Failures on the way:
 - The interface crashed at the first question with the new index, but not the scripts. faiss was limited to one thread when the module was loaded, and this only counts for the thread that asks for it. Streamlit runs the pages in other threads. The limit is now set before every search. With 212 papers there were less than 10,000 chunks, so the bug could not be seen.
 - With batches of 32 texts, Qwen3 took 11 GB and the computer started to swap. It kept a cache that is only useful to generate text. Turned off in `load_model`, same vectors. Batches of 4 are also faster than batches of 16: 2.5 chunks per second instead of 1.4.
+
+## 2026-12-28 - BGE or Qwen3 with 1028 papers
+
+- Same comparison as on 212 papers, `src/tune_embedders.py`, only with Qwen3. The 25,226 new chunks took 2 h 35 on the processor, about 30 minutes for BGE.
+
+| 57 `dev` questions | training | validation | against the current system |
+|---|---|---|---|
+| BGE alone, 3 best chunks | | 0.822 | |
+| Qwen3 alone, 3 best chunks | | 0.850 | |
+| Hybrid with BGE, current system | 0.893 | 0.888 | |
+| Hybrid with Qwen3, 3 best chunks | 0.912 | 0.900 | +0.012, 95% interval -0.036 to 0.058 |
+| Hybrid with both | 0.919 | 0.895 | +0.007, -0.027 to 0.041 |
+| Hybrid with Qwen3, best chunk | 0.894 | 0.866 | -0.022, -0.080 to 0.034 |
+
+- Alone, Qwen3 is at +0.028 on BGE, interval -0.049 to 0.107. On 212 papers it was +0.050. More papers did not make the difference clearer.
+- In the mix the two models fail on different questions: Qwen3 is better on q08, q13, q30, q55, q58, q67 and q82, BGE on q01, q40 and q80.
+- BGE is kept: no proven gain, and Qwen3 is about 5 times slower to embed the corpus.
+- The system is now frozen: BGE 3 best chunks 0.7, BM25 0.1, keywords 0.1, citations 0.1, threshold 0.8.

@@ -1,0 +1,6 @@
+run,validation_queries,train_mrr,validation_mrr,lowest_split,highest_split,change,low,high,weights
+v10_top3_instead,57,0.893,0.888,0.863,0.892,0.0,0.0,0.0,bm25=0.10 keywords=0.10 citations=0.10 dense_top3=0.70
+v13_dense_qwen_replaces,57,0.894,0.866,0.851,0.882,-0.022,-0.08,0.034,bm25=0.10 keywords=0.10 citations=0.20 dense_qwen=0.60
+v13_dense_qwen_added,57,0.911,0.895,0.87,0.911,0.007,-0.027,0.041,bm25=0.10 keywords=0.10 citations=0.10 dense_top3=0.20 dense_qwen=0.50
+v13_dense_qwen_top3_replaces,57,0.912,0.9,0.871,0.912,0.012,-0.036,0.058,bm25=0.10 keywords=0.10 citations=0.20 dense_qwen_top3=0.60
+v13_dense_qwen_top3_added,57,0.919,0.895,0.891,0.9,0.007,-0.027,0.041,bm25=0.10 keywords=0.10 citations=0.10 dense_top3=0.20 dense_qwen_top3=0.50

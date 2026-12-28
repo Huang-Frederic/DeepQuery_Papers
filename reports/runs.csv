@@ -123,3 +123,9 @@ date,run,model,instruction,test_set,papers,notes,n,mrr,hit1,hit3,recall3,mrr_pro
 2026-12-28 16:38,v10_equal_weights,BAAI/bge-base-en-v1.5 + BM25,none,eval/test_set_v2.jsonl,1028,no tuning,57,0.839,0.74,0.95,0.92,0.806,0.861,0.917,1.0,0.805,0.8,0.812
 2026-12-28 16:38,v10_rrf,BAAI/bge-base-en-v1.5 + BM25,none,eval/test_set_v2.jsonl,1028,"fusion of the ranks, no tuning",57,0.792,0.67,0.89,0.87,0.718,0.833,1.0,0.917,0.761,0.804,0.705
 2026-12-28 16:38,v10_rrf_all,BAAI/bge-base-en-v1.5 + BM25,none,eval/test_set_v2.jsonl,1028,"fusion of the ranks, no tuning",57,0.865,0.77,0.95,0.92,0.807,0.904,1.0,1.0,0.814,0.878,0.828
+2026-12-28 19:27,v13_dense_qwen,Qwen/Qwen3-Embedding-0.6B,none,eval/test_set_v2.jsonl,1028,,57,0.822,0.72,0.91,0.88,0.791,0.845,0.889,1.0,0.792,0.798,0.781
+2026-12-28 19:27,v13_dense_qwen_top3,Qwen/Qwen3-Embedding-0.6B,none,eval/test_set_v2.jsonl,1028,,57,0.85,0.75,0.93,0.91,0.803,0.902,0.889,0.917,0.85,0.833,0.818
+2026-12-28 19:27,v13_dense_qwen_replaces,hybrid,none,eval/test_set_v2.jsonl,1028,5-fold cross-validation,57,0.867,0.77,0.96,0.94,0.851,0.874,0.917,1.0,0.856,0.79,0.846
+2026-12-28 19:27,v13_dense_qwen_added,hybrid,none,eval/test_set_v2.jsonl,1028,5-fold cross-validation,57,0.887,0.81,0.96,0.94,0.888,0.886,0.889,1.0,0.932,0.714,0.859
+2026-12-28 19:27,v13_dense_qwen_top3_replaces,hybrid,none,eval/test_set_v2.jsonl,1028,5-fold cross-validation,57,0.904,0.82,1.0,0.99,0.851,0.97,0.917,1.0,0.879,0.905,0.896
+2026-12-28 19:27,v13_dense_qwen_top3_added,hybrid,none,eval/test_set_v2.jsonl,1028,5-fold cross-validation,57,0.9,0.82,0.96,0.95,0.871,0.941,0.889,1.0,0.909,0.814,0.891

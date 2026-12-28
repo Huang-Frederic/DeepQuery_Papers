@@ -289,3 +289,22 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 ![Popularity](figures/test_set_v2/citation_weight.png)
 
 ![Map of the 1028 papers](figures/test_set_v2/paper_map_realistic.png)
+
+## Step 17 - Qwen3 again, BGE kept
+
+- **Change**: Qwen3 compared with BGE again, on the 1028 papers.
+- **Why**: at step 13 its small gain was not proven. A harder search could have made the difference clearer.
+
+| Method | Training MRR | Validation MRR |
+|---|---|---|
+| BGE alone, 3 best chunks | | 0.822 |
+| Qwen3 alone, 3 best chunks | | 0.850 |
+| Hybrid with BGE, current system | 0.893 | 0.888 |
+| Same with Qwen3 | 0.912 | 0.900 |
+| Same with both | 0.919 | 0.895 |
+
+- **Result**: +0.012 for Qwen3 in the mix, 95% interval -0.036 to 0.058. Not proven.
+- **Learned**: with 57 questions, a difference below 0.05 cannot be proven. More questions would help more than a new model.
+- **Kept**: BGE, about 5 times faster to index the corpus. The search system does not change any more.
+
+![Embedding models](figures/test_set_v2/embedders.png)

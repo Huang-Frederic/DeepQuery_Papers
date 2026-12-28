@@ -326,14 +326,15 @@ def variant_label(run):
 def plot_variants(summary, name="variants", heading="Other methods in the hybrid search"):
     base, *variants = summary
     rows = sorted(variants, key=lambda row: row["change"])
-    fig, ax = plt.subplots(figsize=(10, 1.7 + 0.3 * len(rows)))
+    fig, ax = plt.subplots(figsize=(10, 2 + 0.3 * len(rows)))
+    left, right = min(row["low"] for row in rows) - 0.005, max(row["high"] for row in rows) + 0.015
     for y, row in enumerate(rows):
         ax.plot([row["low"], row["high"]], [y, y], color=AXIS, linewidth=3, zorder=2)
         ax.plot(row["change"], y, marker="o", color=COLORS[0], markersize=8, markeredgecolor="white", zorder=3)
-        ax.text(0.056, y, f"{row['validation_mrr']:.3f}", va="center", ha="right", fontsize=10)
+        ax.text(right, y, f"{row['validation_mrr']:.3f}", va="center", ha="right", fontsize=10)
     ax.axvline(0, color=INK, linewidth=1, zorder=1)
     ax.set_yticks(range(len(rows)), [variant_label(row["run"]) for row in rows])
-    ax.set_xlim(-0.06, 0.057)
+    ax.set_xlim(left, right)
     ax.set_xlabel("change of the validation MRR, with its 95% interval")
     title(ax, heading, f"57 tuning questions, validation MRR on the right, {base['validation_mrr']:.3f} for the current system")
     fig.tight_layout()

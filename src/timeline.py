@@ -36,9 +36,11 @@ V2_STEPS = [
     ("v16_same_weights", "16. Hybrid, weights of step 9"),
     ("v10_plus_lsa", "16. Same methods, tuned again"),
     ("v10_top3_instead", "16. BGE 3 best chunks, no LSA"),
+    ("v13_dense_qwen_top3", "17. Qwen3 alone, 3 best chunks"),
+    ("v13_dense_qwen_top3_replaces", "17. Qwen3 instead of BGE"),
 ]
 V1_FILES = [f"reports/details/test_set_v1/{name}.csv" for name in ("tuning", "rerank", "variants", "embedders")]
-V2_FILES = [f"reports/details/test_set_v2/{name}.csv" for name in ("tuning",)]
+V2_FILES = [f"reports/details/test_set_v2/{name}.csv" for name in ("tuning", "embedders")]
 
 
 def read(path):
