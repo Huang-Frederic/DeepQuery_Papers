@@ -289,7 +289,7 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 - **Result**: every method loses points, the hybrid search loses less. Its gain on BGE alone is now proven: +0.099, 95% interval 0.033 to 0.167.
 - **Learned**: the weights found on 212 papers still work on 1028. The mix was not made for one corpus only.
 - **Learned**: LSA helped with 212 papers, not any more. BGE with the mean of its 3 best chunks takes its place: +0.036, interval 0.002 to 0.076.
-- **Learned**: the citations still help (0.810 without, 0.864 with), but only with a small weight, 0.1.
+- **Learned**: the citations still help (0.810 without, 0.845 with, no limits on the weights), but only with a small weight, 0.1.
 - **Kept**: BGE 3 best chunks 0.7, BM25 0.1, keywords 0.1, citations 0.1. The threshold stays at 0.8.
 
 ![Methods](figures/test_set_v2/mrr_by_method.png)
