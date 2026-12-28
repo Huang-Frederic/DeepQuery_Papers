@@ -309,6 +309,10 @@ VARIANT_LABELS = {
     "v12_dense_120_top3": "chunks of 120 words, 3 best",
     "v12_dense_350": "chunks of 350 words",
     "v12_dense_350_top3": "chunks of 350 words, 3 best",
+    "v13_dense_mpnet": "mpnet",
+    "v13_dense_mpnet_top3": "mpnet, 3 best chunks",
+    "v13_dense_qwen": "Qwen3",
+    "v13_dense_qwen_top3": "Qwen3, 3 best chunks",
 }
 
 
@@ -319,17 +323,17 @@ def variant_label(run):
     return VARIANT_LABELS[name] + (" (added)" if use == "added" else " (instead of BGE)")
 
 
-def plot_variants(summary):
+def plot_variants(summary, name="variants", heading="No other method improves the hybrid search"):
     rows = sorted(summary, key=lambda row: row["change"])
-    fig, ax = plt.subplots(figsize=(10, 8))
+    fig, ax = plt.subplots(figsize=(10, 1.7 + 0.3 * len(rows)))
     for y, row in enumerate(rows):
         ax.plot([row["low"], row["high"]], [y, y], color=AXIS, linewidth=3, zorder=2)
         ax.plot(row["change"], y, marker="o", color=COLORS[0], markersize=8, markeredgecolor="white", zorder=3)
-        ax.text(0.047, y, f"{row['validation_mrr']:.3f}", va="center", ha="right", fontsize=10)
+        ax.text(0.056, y, f"{row['validation_mrr']:.3f}", va="center", ha="right", fontsize=10)
     ax.axvline(0, color=INK, linewidth=1, zorder=1)
     ax.set_yticks(range(len(rows)), [variant_label(row["run"]) for row in rows])
-    ax.set_xlim(-0.06, 0.048)
+    ax.set_xlim(-0.06, 0.057)
     ax.set_xlabel("change of the validation MRR, with its 95% interval")
-    title(ax, "No other method improves the hybrid search", "57 tuning questions, validation MRR on the right, 0.946 for the current system")
+    title(ax, heading, "57 tuning questions, validation MRR on the right, 0.946 for the current system")
     fig.tight_layout()
-    save(fig, "variants")
+    save(fig, name)

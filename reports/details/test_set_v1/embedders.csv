@@ -1,0 +1,10 @@
+run,validation_queries,train_mrr,validation_mrr,lowest_split,highest_split,change,low,high,weights
+v10_plus_lsa,57,0.96,0.946,0.933,0.955,0.0,0.0,0.0,dense=0.40 bm25=0.10 keywords=0.10 citations=0.20 lsa=0.20
+v13_dense_mpnet_replaces,57,0.953,0.93,0.926,0.939,-0.016,-0.048,0.01,bm25=0.10 keywords=0.10 citations=0.20 lsa=0.10 dense_mpnet=0.50
+v13_dense_mpnet_added,57,0.966,0.938,0.923,0.954,-0.007,-0.028,0.01,dense=0.40 bm25=0.10 keywords=0.10 citations=0.10 lsa=0.10 dense_mpnet=0.20
+v13_dense_mpnet_top3_replaces,57,0.96,0.946,0.927,0.95,0.001,-0.038,0.041,bm25=0.10 keywords=0.10 citations=0.20 lsa=0.10 dense_mpnet_top3=0.50
+v13_dense_mpnet_top3_added,57,0.967,0.935,0.923,0.954,-0.011,-0.037,0.01,dense=0.40 bm25=0.10 keywords=0.10 citations=0.10 lsa=0.10 dense_mpnet_top3=0.20
+v13_dense_qwen_replaces,57,0.957,0.948,0.925,0.957,0.002,-0.029,0.039,bm25=0.10 keywords=0.10 citations=0.15 lsa=0.05 dense_qwen=0.60
+v13_dense_qwen_added,57,0.967,0.944,0.926,0.954,-0.001,-0.022,0.02,dense=0.20 bm25=0.10 keywords=0.10 citations=0.20 lsa=0.20 dense_qwen=0.20
+v13_dense_qwen_top3_replaces,57,0.966,0.954,0.931,0.966,0.008,-0.021,0.043,bm25=0.10 keywords=0.10 citations=0.15 lsa=0.15 dense_qwen_top3=0.50
+v13_dense_qwen_top3_added,57,0.967,0.949,0.946,0.958,0.003,-0.018,0.026,dense=0.18 bm25=0.10 keywords=0.10 citations=0.20 lsa=0.14 dense_qwen_top3=0.28

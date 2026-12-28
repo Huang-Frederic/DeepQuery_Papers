@@ -42,9 +42,10 @@ def pick_device():
 DEVICE = pick_device()
 
 
-def load_model():
+def load_model(name=MODEL_NAME):
     # single place where the model is built, so every script gets the same device
-    return SentenceTransformer(MODEL_NAME, device=DEVICE)
+    # float32: some models are saved in bfloat16, 600 times slower on an M1 processor
+    return SentenceTransformer(name, device=DEVICE, model_kwargs={"dtype": torch.float32})
 
 
 def load_papers():

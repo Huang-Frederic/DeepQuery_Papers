@@ -79,13 +79,13 @@ def text_to_embed(chunk, title):
     return title + ". " + chunk["section"] + ". " + chunk["text"]
 
 
-def build_chunk_index(size=CHUNK_WORDS, overlap=OVERLAP_WORDS, name=CHUNKS_NAME):
+def build_chunk_index(size=CHUNK_WORDS, overlap=OVERLAP_WORDS, name=CHUNKS_NAME, model=None):
     papers = load_papers()
     titles = {paper["arxiv_id"]: paper["title"] for paper in papers}
     chunks = [chunk for paper in papers for chunk in chunk_paper(paper, size, overlap)]
     texts = [text_to_embed(chunk, titles[chunk["arxiv_id"]]) for chunk in chunks]
 
-    vectors = load_model().encode(texts, normalize_embeddings=True, show_progress_bar=True)
+    vectors = (model or load_model()).encode(texts, normalize_embeddings=True, show_progress_bar=True)
     index = faiss.IndexFlatIP(vectors.shape[1])
     index.add(vectors)
 

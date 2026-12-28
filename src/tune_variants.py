@@ -50,14 +50,10 @@ def limits_of(names):
     return limits
 
 
-if __name__ == "__main__":
-    papers = load_papers()
+# measures every method alone, then every mix in cross-validation, compared with the hybrid search kept so far
+def measure(queries, papers, factors, variants, experiments, version, summary_file, model_names={}):
     paper_ids = [paper["arxiv_id"] for paper in papers]
-    queries = sorted((q for q in load_queries() if q["expected_ids"]), key=lambda q: q["id"])
-    model = load_model()
-    factors, variants = load_factors(model), load_variants(papers, model)
     columns = FACTORS + list(variants)
-
     scores = {}
     for q in queries:
         extra = []
@@ -74,12 +70,13 @@ if __name__ == "__main__":
             zip(paper_ids, scores[by_query[query]][:, column].tolist()), key=lambda item: item[1], reverse=True))
         alone[name] = mean_reciprocal_rank(rows)
         if name in variants:
-            print("\nv12_" + name)
-            save_run("v12_" + name, rows, MODEL_NAME if name.startswith("dense") else name.split("_")[0], "", len(paper_ids))
+            print(f"\n{version}_{name}")
+            method = model_names.get(name) or (MODEL_NAME if name.startswith("dense") else name.split("_")[0])
+            save_run(f"{version}_{name}", rows, method, "", len(paper_ids))
 
     summary, base = [], None
     draws = np.random.default_rng(0).integers(0, len(queries), (DRAWS, len(queries)))
-    for run_name, mixes in list_experiments().items():
+    for run_name, mixes in experiments.items():
         print("\n" + run_name)
         grid = np.concatenate([weight_grid(names, limits_of(names), columns) for names in mixes])
         table = rank_table(queries, scores, grid, paper_ids)
@@ -106,8 +103,19 @@ if __name__ == "__main__":
         print(summary[-1])
 
     print("\nalone:", {name: round(value, 3) for name, value in alone.items()})
-    with open(VARIANTS_FILE, "w", newline="", encoding="utf-8") as f:
+    with open(summary_file, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(summary[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(summary)
+    return summary
+
+
+def load_tuning_queries():
+    return sorted((q for q in load_queries() if q["expected_ids"]), key=lambda q: q["id"])
+
+
+if __name__ == "__main__":
+    papers, model = load_papers(), load_model()
+    variants = load_variants(papers, model)
+    summary = measure(load_tuning_queries(), papers, load_factors(model), variants, list_experiments(), "v12", VARIANTS_FILE)
     plot_variants(summary[1:])

@@ -461,3 +461,37 @@ MRR, 57 queries. BGE alone is at 0.854, BM25 full text at 0.770, the current hyb
 - Not tested: synonyms from a dictionary, typo tolerance, semantic chunking, small to big (it changes what the LLM reads, not the search), questions generated for each chunk (too long with the local LLM). HNSW and IVF only make the search faster, which takes about 1 ms here.
 
 Failure on the way: the search crashed with the index of 120-word chunks. Above 10,000 vectors faiss uses several threads, and its OpenMP library conflicts with the one of torch. `src/retrieval/index.py` now keeps faiss on one thread. The earlier indexes are smaller, and the scores of the current hybrid are the same as before.
+
+## 2026-12-28 - Other embedding models (runs v13), BGE kept for now
+
+- `src/tune_embedders.py`: `all-mpnet-base-v2` (438 MB, the model of the course) and `Qwen3-Embedding-0.6B` (1.2 GB, more recent) instead of BGE, on the same 6554 chunks. Alone, then in the hybrid search, same folds and limits as before.
+- Qwen3 wants an instruction before the question. One was written, "Given a question, find the AI research paper that answers it", no other was tried.
+- Details in `reports/details/test_set_v1/embedders.csv`.
+
+MRR of the model alone, 57 queries:
+
+| model | best chunk | mean of the 3 best | hit@1, 3 best | time to embed the corpus | one question |
+|---|---|---|---|---|---|
+| BGE | 0.854 | 0.900 | | | 43 ms |
+| mpnet | 0.873 | 0.883 | 45 / 57 | about 10 min | 44 ms |
+| Qwen3 | 0.909 | 0.950 | 52 / 57 | 43 min | 156 ms |
+
+In the hybrid search, 0.960 in training and 0.946 in validation for the current one:
+
+| change | training | validation | change | 95% interval |
+|---|---|---|---|---|
+| Qwen3, 3 best chunks, instead of BGE | 0.966 | 0.954 | +0.008 | -0.021 to 0.043 |
+| Qwen3, 3 best chunks, added | 0.967 | 0.949 | +0.003 | -0.018 to 0.026 |
+| Qwen3 instead of BGE | 0.957 | 0.948 | +0.002 | -0.029 to 0.039 |
+| mpnet, 3 best chunks, instead of BGE | 0.960 | 0.946 | +0.001 | -0.038 to 0.041 |
+| Qwen3 added | 0.967 | 0.944 | -0.001 | -0.022 to 0.020 |
+| mpnet added | 0.966 | 0.938 | -0.007 | -0.028 to 0.010 |
+| mpnet, 3 best chunks, added | 0.967 | 0.935 | -0.011 | -0.037 to 0.010 |
+| mpnet instead of BGE | 0.953 | 0.930 | -0.016 | -0.048 to 0.010 |
+
+- Qwen3 alone is as good as the whole tuned hybrid with BGE. Against BGE with the same 3 best chunks: +0.050, interval -0.004 to 0.107, almost proven.
+- In the hybrid search the gain is not proven, and it is the best of 8 tries. Qwen3 fixes q55 (rank 4 to 1) and helps q08 (8 to 4), but q14 and q40 go from 1 to 2.
+- BGE is kept: 4 times faster and less memory next to the LLM. Qwen3 has to be compared again with more papers, where the search is harder and the difference should be easier to see.
+- mpnet brings nothing. A quarter of the chunks are longer than what it can read (384 tokens).
+
+Failure on the way: Qwen3 needed more than 5 minutes for 64 chunks. Its weights are saved in bfloat16, and an M1 processor multiplies matrices 600 times slower in this format. `load_model` now always uses float32: 2.6 chunks per second, and the example scores of the model card come back exactly.

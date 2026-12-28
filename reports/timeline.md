@@ -188,3 +188,24 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 - **Learned**: above 10,000 chunks the search crashed, because of a conflict between faiss and torch. Fixed before adding more papers.
 
 ![Other methods](figures/test_set_v1/variants.png)
+
+## Step 13 - Other embedding models, BGE kept for now
+
+- **Change**: two other models turn the texts into vectors. mpnet, the one of the course, and Qwen3-Embedding-0.6B, more recent and 5 times larger than BGE.
+- **Why**: BGE has the largest weight in the search, so it is the part where a better model could help the most.
+
+| Method | Training MRR | Validation MRR |
+|---|---|---|
+| BGE alone, 3 best chunks | | 0.900 |
+| mpnet alone, 3 best chunks | | 0.883 |
+| Qwen3 alone, 3 best chunks | | 0.950 |
+| Hybrid + LSA with BGE, current system | 0.960 | 0.946 |
+| Same with mpnet, 3 best chunks | 0.960 | 0.946 |
+| Same with Qwen3, 3 best chunks | 0.966 | 0.954 |
+
+- **Result**: Qwen3 alone does as well as the whole mix with BGE. In the mix, +0.008 is not proven, 95% interval -0.021 to 0.043.
+- **Learned**: mixing several simple methods can replace a larger model. BGE with LSA, BM25, keywords and citations gives 0.946, Qwen3 alone 0.950.
+- **Learned**: the number format matters. Qwen3 was 600 times too slow until it was loaded in float32.
+- **Kept**: BGE, 4 times faster. Qwen3 will be compared again with more papers.
+
+![Embedding models](figures/test_set_v1/embedders.png)

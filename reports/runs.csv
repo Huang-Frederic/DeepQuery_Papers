@@ -86,3 +86,15 @@ date,run,model,instruction,test_set,papers,notes,n,mrr,hit1,hit3,recall3,mrr_pro
 2026-12-28 10:04,v12_dense_350_added,hybrid,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.951,0.93,0.96,0.96,0.951,0.961,0.917,1.0,0.966,0.878,0.958
 2026-12-28 10:04,v12_dense_350_top3_replaces,hybrid,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.953,0.93,0.96,0.96,0.951,0.966,0.917,1.0,0.966,0.893,0.958
 2026-12-28 10:04,v12_dense_350_top3_added,hybrid,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.952,0.93,0.96,0.96,0.949,0.966,0.917,1.0,0.964,0.893,0.958
+2026-12-28 11:09,v13_dense_mpnet,sentence-transformers/all-mpnet-base-v2,none,eval/test_set_v1.jsonl,212,,57,0.873,0.77,0.98,0.96,0.876,0.902,0.75,0.917,0.879,0.929,0.87
+2026-12-28 11:09,v13_dense_mpnet_top3,sentence-transformers/all-mpnet-base-v2,none,eval/test_set_v1.jsonl,212,,57,0.883,0.79,0.98,0.96,0.902,0.871,0.833,0.917,0.932,0.738,0.885
+2026-12-28 11:09,v13_dense_qwen,Qwen/Qwen3-Embedding-0.6B,none,eval/test_set_v1.jsonl,212,,57,0.909,0.84,1.0,0.98,0.92,0.902,0.889,1.0,0.902,0.905,0.896
+2026-12-28 11:09,v13_dense_qwen_top3,Qwen/Qwen3-Embedding-0.6B,none,eval/test_set_v1.jsonl,212,,57,0.95,0.91,1.0,0.98,0.943,0.977,0.889,1.0,0.955,0.929,0.958
+2026-12-28 11:09,v13_dense_mpnet_replaces,hybrid,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.93,0.88,1.0,0.98,0.943,0.917,0.917,1.0,0.924,0.905,0.927
+2026-12-28 11:09,v13_dense_mpnet_added,hybrid,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.934,0.89,0.96,0.95,0.934,0.939,0.917,1.0,0.92,0.881,0.958
+2026-12-28 11:09,v13_dense_mpnet_top3_replaces,hybrid,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.95,0.91,1.0,0.98,0.96,0.947,0.917,1.0,0.955,0.905,0.958
+2026-12-28 11:09,v13_dense_mpnet_top3_added,hybrid,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.934,0.89,0.96,0.95,0.934,0.939,0.917,1.0,0.92,0.881,0.958
+2026-12-28 11:09,v13_dense_qwen_replaces,hybrid,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.957,0.93,0.98,0.96,0.96,0.964,0.917,1.0,0.977,0.886,0.958
+2026-12-28 11:09,v13_dense_qwen_added,hybrid,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.943,0.91,0.96,0.95,0.934,0.962,0.917,1.0,0.943,0.881,0.958
+2026-12-28 11:09,v13_dense_qwen_top3_replaces,hybrid,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.949,0.91,0.98,0.98,0.96,0.943,0.917,1.0,0.977,0.893,0.927
+2026-12-28 11:09,v13_dense_qwen_top3_added,hybrid,none,eval/test_set_v1.jsonl,212,5-fold cross-validation,57,0.946,0.91,0.98,0.98,0.937,0.966,0.917,1.0,0.947,0.893,0.958
