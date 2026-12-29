@@ -651,3 +651,17 @@ Failures on the way:
 - `final`: q35 and q59 refused with the right paper given, q75 refused without it. q52 cites other papers on faces and says that they do not really answer.
 - 12 final answers read by hand (q32, q61, q68, q72, q73, q76, q77, q79, q81, q83, q86, q90): 8 right and complete. Incomplete: q72 (says that fine-tuning is needed, the paper only says that it helps in some cases, and nothing on mixing the layers), q73 (vague on where GPT-3 fails), q77 (says it does not know the chunk size and the vector database, both are in the paper), q83 (no word on localization errors).
 - Some good answers end with a useless "I don't know the details".
+
+## 2026-12-29 - New interface
+
+- `src/server.py` and `src/web/`: a small server (starlette and uvicorn, already installed with Streamlit) and four pages in plain HTML, CSS and JavaScript. Streamlit limits the layout and the style, and the project is also made to be shown.
+- The search is not written again: `src/web/engine.py` calls `hybrid.py`, `rag.py` and `rerank.py`. The page only sends the settings and shows the result.
+- Checked against the Streamlit app: same papers, passages and prompts on 5 questions, same ranks on the 57 `dev` questions (MRR 0.892 with the final weights, 0.888 in cross-validation), same numbers for the 27 and 38 methods and for the curves of the popularity.
+- As before, the final questions are not shown, only the `dev` ones.
+- Not kept from Streamlit: the images of the report, and the choice of up to 8 methods to compare. The page compares one method with 6 fixed ones.
+- The answer takes up to 30 seconds on this computer, almost all of it to read the passages. The papers are shown before. An answer already written is kept until the server stops.
+- The points of the map are moved a little so that they do not overlap. Close papers still have close abstracts.
+- The server only listens on this computer. The font comes from Google Fonts, without internet the page uses the font of the system.
+
+Issue:
+- A question changed during an answer: the model may finish reading the first prompt before it stops. The next answer was not slower in a test (28 seconds against 24).

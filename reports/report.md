@@ -146,7 +146,7 @@ With 1028 papers:
 
 ## 10. The interface
 
-`streamlit run src/app.py`: ask a question and see the papers on the map of the corpus, switch every method on or off, read the project step by step, compare the methods question by question, and see the effect of the popularity.
+`python src/server.py`, then http://localhost:8000: ask a question and see the papers on the map of the corpus, switch every method on or off in expert mode, read the project step by step, compare the methods question by question, and see the effect of the popularity. A small Python server runs the search with the same functions as the scripts, the pages only show the results.
 
 ## 11. What went wrong on the way
 

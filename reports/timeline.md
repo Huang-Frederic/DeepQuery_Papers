@@ -353,3 +353,10 @@ The MRR of the hybrids is the mean of 20 splits, their hit@1 and hit@3 come from
 - **Refused**: 3 final questions. For q75 the search did not give the right paper, so refusing is the good answer. For q35 and q59 the right paper was given, and the LLM did not see that it answers.
 - **Read by hand**: 12 of the final answers. 8 are right and complete. 4 miss a part of the question that is in the paper, for example q83 does not say that YOLO makes more localization errors.
 - **Learned**: a right citation does not make a complete answer. The search is now better than the 7B model that reads the papers.
+
+## Step 20 - A new interface
+
+- **Change**: web pages made for the project (`python src/server.py`) instead of Streamlit. Four pages: ask a question, history, methods, popularity.
+- **Why**: Streamlit decides how the pages look. The new ones are lighter, and the map of the corpus is the center of the page.
+- **Numbers**: nothing new to measure, the search does not change. Same papers, same scores and same ranks as before on the 57 tuning questions.
+- **Learned**: the search was already apart from the interface, so only the pages had to be written again.

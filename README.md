@@ -13,7 +13,7 @@ Long term, the corpus should cover the main domains an AI engineer needs to know
 1. **Corpus**: 1028 arXiv papers (NLP, RAG, computer vision, machine learning), full text cut into 31,802 chunks
 2. **Search**: weighted sum of BGE embeddings + FAISS (0.7), BM25 on the full text (0.1), BM25 on abstract + keywords (0.1) and popularity from fictive citations (0.1). The weights are tuned with a cross-validation.
 3. **Answer**: a local LLM (qwen2.5:7b with Ollama) answers from the best passages of 1 to 3 papers and cites them. The cited ids are checked.
-4. **Interface**: a Streamlit app to ask a question, switch the methods on or off, compare them and read the project step by step
+4. **Interface**: a local web page to ask a question, switch the methods on or off, compare them and read the project step by step
 
 ## Results
 
@@ -67,7 +67,7 @@ python src/tune_variants.py     # are the other methods of the course useful?
 python src/tune_embedders.py    # is another embedding model better than BGE? 1.2 GB to download, about 3 hours
 python src/benchmark.py         # every method on the test set + charts -> reports/figures/
 python src/rag.py "your question"  # up to 3 papers + generated answer
-streamlit run src/app.py        # interface: ask a question, project history, compare the methods, popularity
+python src/server.py            # interface on http://localhost:8000: ask a question, history, methods, popularity
 python src/final_measure.py     # last measure, on the questions kept aside: already done, once
 python src/check_answers.py <run_name> [split]  # answers to the test set + citation checks, about 30 minutes
 ```
