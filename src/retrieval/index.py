@@ -49,7 +49,7 @@ def load_model(name=MODEL_NAME):
 
 
 # above 10,000 vectors, faiss with several threads crashes next to torch on macOS
-# set before every search: it only counts for the current thread, and Streamlit changes thread all the time
+# set before every search: it only counts for the current thread, and the interface uses several threads
 def nearest(index, vectors, k):
     faiss.omp_set_num_threads(1)
     return index.search(vectors, k)
