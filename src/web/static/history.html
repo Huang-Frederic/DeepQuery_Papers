@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeepQuery, history</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/history.js"></script>
+</head>
+<body>
+  <header>
+    <a class="logo" href="/">DeepQuery</a>
+    <nav aria-label="Pages">
+      <a href="/">Ask</a>
+      <a href="/history" aria-current="page">History</a>
+      <a href="/methods">Methods</a>
+      <a href="/popularity">Popularity</a>
+    </nav>
+  </header>
+  <main class="page" style="gap: 44px">
+    <div class="apart">
+      <h1>From 20 papers to 1028,<br>in <span id="count">19</span> steps</h1>
+      <div class="arrows">
+        <button id="previous" aria-label="Previous step"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 6 9l5 5"/></svg></button>
+        <button id="next" aria-label="Next step"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l5 5-5 5"/></svg></button>
+      </div>
+    </div>
+    <div>
+      <div class="wide"><div id="progress"><div id="columns"></div></div></div>
+      <p class="small muted" style="margin-top: 14px">Search quality at each step (MRR). Full points: the system at this step. Small points: tested, not kept. Dotted: the search did not change. Each line has its own questions or papers, so two lines cannot be compared.</p>
+    </div>
+    <section id="step" aria-live="polite"></section>
+  </main>
+</body>
+</html>

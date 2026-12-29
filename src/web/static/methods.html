@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeepQuery, methods</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/methods.js"></script>
+</head>
+<body>
+  <header>
+    <a class="logo" href="/">DeepQuery</a>
+    <nav aria-label="Pages">
+      <a href="/">Ask</a>
+      <a href="/history">History</a>
+      <a href="/methods" aria-current="page">Methods</a>
+      <a href="/popularity">Popularity</a>
+    </nav>
+  </header>
+  <main class="page" style="gap: 56px">
+    <div class="apart">
+      <div>
+        <h1><span id="count">27</span> ways to find<br>the right paper</h1>
+        <p id="final" class="lead" style="max-width: 620px; margin-top: 20px"></p>
+      </div>
+      <div id="corpora" class="choice"></div>
+    </div>
+    <section id="compare">
+      <div id="method">
+        <p id="status" class="muted"></p>
+        <h2 id="name"></h2>
+        <p class="value"><b id="mrr"></b><span id="training" class="small muted"></span></p>
+        <ul id="types"></ul>
+        <p class="small">Expected paper in the first k results</p>
+        <svg id="hits" viewBox="0 0 384 156" role="img" aria-label="Share of the questions with an expected paper in the first k results"></svg>
+        <p id="shares" class="small muted"></p>
+      </div>
+      <div>
+        <div id="runs"></div>
+        <div class="run" aria-hidden="true"><span></span><span class="axis"><span>0.5</span><span>MRR</span><span>1</span></span><span></span></div>
+        <p class="small muted" style="margin-top: 14px">Point at a method to see it in detail. MRR in cross-validation when there are weights to tune. No method above the system kept is proven better.</p>
+      </div>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 22px; padding-top: 16px">
+      <div class="apart">
+        <h2>Which questions are hard?</h2>
+        <ul class="legend">
+          <li><span class="dot level-1"></span>found first</li>
+          <li><span class="dot level-2"></span>rank 2 or 3</li>
+          <li><span class="dot level-3"></span>4 to 10</li>
+          <li><span class="dot level-4"></span>over 10</li>
+        </ul>
+      </div>
+      <div class="wide">
+        <div id="grid"><div class="names"></div><div id="questions"></div><div class="ranks"></div></div>
+      </div>
+      <div id="question"><p></p><p class="small muted"></p></div>
+    </section>
+  </main>
+</body>
+</html>

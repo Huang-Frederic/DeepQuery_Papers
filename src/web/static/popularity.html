@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeepQuery, popularity</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/popularity.js"></script>
+</head>
+<body>
+  <header>
+    <a class="logo" href="/">DeepQuery</a>
+    <nav aria-label="Pages">
+      <a href="/">Ask</a>
+      <a href="/history">History</a>
+      <a href="/methods">Methods</a>
+      <a href="/popularity" aria-current="page">Popularity</a>
+    </nav>
+  </header>
+  <main class="page" style="gap: 88px">
+    <div id="spread">
+      <div>
+        <h1>One paper in ten gets <span id="share">38%</span> of the citations</h1>
+        <p class="lead" style="margin-top: 20px">Most of the others get a few. The citations are fictive and follow a log-normal law, as for real papers.</p>
+        <div id="draws" class="choice" style="margin-top: 18px"></div>
+        <p id="draw" class="small muted" style="margin-top: 4px; min-height: 42px"></p>
+        <svg id="bars" viewBox="0 0 480 164" role="img" aria-label="Number of papers by number of citations received"></svg>
+        <p class="small muted">Papers by citations received. Line: the log-normal law.</p>
+        <ol id="top"></ol>
+      </div>
+      <div class="side">
+        <div class="map" role="img" aria-label="Map of the papers, larger when they are more cited"></div>
+      </div>
+    </div>
+    <section style="display: flex; flex-direction: column; gap: 28px">
+      <div>
+        <h2>How much should popularity count?</h2>
+        <p class="lead" style="margin-top: 14px; max-width: 700px">A little. The system gives it a weight of <span id="weight">0.1</span>. With more, the famous papers hide the others.</p>
+      </div>
+      <div id="curves"><p class="muted">Measuring on the test questions</p></div>
+      <p class="small muted">MRR by weight of the citations, from 0 to 0.5. The other methods share the rest. Blue band: the weight kept.</p>
+    </section>
+  </main>
+</body>
+</html>
